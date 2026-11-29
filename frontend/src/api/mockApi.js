@@ -20,6 +20,7 @@ import {
   pickQuestions,
   statusesFromScores,
   recommendationFromStatuses,
+  examSummary,
 } from './learningLogic.js'
 
 // Öğrenme analizi servisinin adresi. Geliştirmede Vite, /api isteklerini
@@ -104,10 +105,39 @@ export async function login(email, password, role) {
   await wait()
   if (!email || !password) throw new Error('E-posta ve şifre gerekli.')
   const user = mock.demoUsers.find((u) => u.role === role)
-  return { ...user, email }
+  const [firstName, ...rest] = user.name.split(' ')
+  currentUser = { ...user, email, firstName, lastName: rest.join(' '), ...(store.profiles?.[email] || {}) }
+  currentUser.name = `${currentUser.firstName} ${currentUser.lastName}`.trim()
+  return currentUser
 }
 
-export function logout() {}
+let currentUser = null
+
+export function logout() {
+  currentUser = null
+}
+
+// ---------- Profil ----------
+export async function getProfile() {
+  await wait(100)
+  return currentUser
+}
+
+export async function updateProfile({ firstName, lastName }) {
+  await wait(100)
+  if (!firstName?.trim() || !lastName?.trim()) throw new Error('Ad ve soyad boş olamaz.')
+  currentUser = { ...currentUser, firstName: firstName.trim(), lastName: lastName.trim() }
+  currentUser.name = `${currentUser.firstName} ${currentUser.lastName}`
+  store.profiles = { ...(store.profiles || {}), [currentUser.email]: { firstName: currentUser.firstName, lastName: currentUser.lastName } }
+  saveStore()
+  return currentUser
+}
+
+// ---------- Sınav geçmişi (Sonuçlarım) ----------
+export async function getExamHistory(courseId) {
+  await wait(100)
+  return [...progress(courseId).history].reverse().map((h, i) => ({ id: h.id || `eski-${i}`, ...h }))
+}
 
 // ============================================================
 // 2) Dersler
@@ -277,9 +307,15 @@ export async function submitInitialExam(courseId, answers) {
     // Doğru/yanlış sınav sisteminde (şimdilik bu katmanda) belirlenir, tarayıcıdan gelmez
     p.results[q.outcomeId].push({ question_id: q.id, outcome_id: q.outcomeId, is_correct: answers[q.id] === q.answer })
   }
-  p.history.push({ date: new Date().toISOString(), type: 'Başlangıç sınavı', scores: { ...scores } })
+  const summary = examSummary(
+    questions.map((q) => ({
+      outcomeId: q.outcomeId,
+      result: answers[q.id] === undefined ? 'blank' : answers[q.id] === q.answer ? 'correct' : 'wrong',
+    })),
+  )
+  p.history.push({ id: newId('a'), date: new Date().toISOString(), type: 'Başlangıç sınavı', scores: { ...scores }, summary })
   saveStore()
-  return { scores }
+  return { scores, summary }
 }
 
 // ============================================================
@@ -409,13 +445,18 @@ export async function submitRetest(courseId, outcomeId, answers, difficulty = 'm
   p.scores = { ...p.scores, [outcomeId]: newScore }
   p.results = { ...p.results, [outcomeId]: asked.map((q) => ({ question_id: q.id, outcome_id: outcomeId, is_correct: answers[q.id] === q.answer })) }
   p.capped = { ...p.capped, [outcomeId]: capped }
+  const summary = examSummary(
+    asked.map((q) => ({ outcomeId, result: answers[q.id] === undefined ? 'blank' : answers[q.id] === q.answer ? 'correct' : 'wrong' })),
+  )
   p.history.push({
+    id: newId('a'),
     date: new Date().toISOString(),
     type: 'Tekrar sınavı',
     outcomeId,
     difficulty,
     questionCount: asked.length,
     scores: { ...p.scores },
+    summary,
   })
   saveStore()
   // Karar kuralı 5 soru için tanımlı; farklı soru sayısında orana göre ölçeklenir

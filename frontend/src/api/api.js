@@ -20,6 +20,8 @@ export const features = impl.features
 export const login = (...a) => impl.login(...a)
 export const register = (...a) => impl.register(...a)
 export const logout = (...a) => impl.logout(...a)
+export const getProfile = (...a) => impl.getProfile(...a)
+export const updateProfile = (...a) => impl.updateProfile(...a)
 
 // Dersler ve kazanımlar
 export const getCourses = (...a) => impl.getCourses(...a)
@@ -48,6 +50,7 @@ export const submitInitialExam = (...a) => impl.submitInitialExam(...a)
 export const getRetestOptions = (...a) => impl.getRetestOptions(...a)
 export const getRetest = (...a) => impl.getRetest(...a)
 export const submitRetest = (...a) => impl.submitRetest(...a)
+export const getExamHistory = (...a) => impl.getExamHistory(...a)
 
 // Harita ve öneriler
 export const getLearningMap = (...a) => impl.getLearningMap(...a)

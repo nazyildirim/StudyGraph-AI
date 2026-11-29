@@ -10,7 +10,7 @@
 //     doğru cevap tarayıcıya hiç gelmez, puanlama sunucuda yapılır.
 //   - Token sadece bellekte tutulur (localStorage'a yazılmaz).
 // ------------------------------------------------------------
-import { retestDecision } from './learningLogic.js'
+import { retestDecision, examSummary } from './learningLogic.js'
 import { LIVE_COURSES } from '../config.js'
 
 const ENV = import.meta.env || {}
@@ -126,8 +126,7 @@ export async function login(email, password) {
     if (err.status === 401) throw new Error('E-posta ya da şifre hatalı.')
     throw err
   }
-  const me = await call('/users/me')
-  currentUser = { id: me.id, name: fullName(me), email: me.email, role: me.role }
+  currentUser = toProfile(await call('/users/me'))
   return currentUser
 }
 
@@ -145,6 +144,34 @@ export async function register({ email, password, firstName, lastName }) {
     throw err
   }
   return login(email, password)
+}
+
+// ---------- Profil (GET/PATCH /users/me; sadece ad ve soyad değiştirilebilir) ----------
+const toProfile = (me) => ({
+  id: me.id,
+  name: fullName(me),
+  firstName: me.first_name || '',
+  lastName: me.last_name || '',
+  email: me.email,
+  role: me.role,
+})
+
+export async function getProfile() {
+  currentUser = toProfile(await call('/users/me'))
+  return currentUser
+}
+
+export async function updateProfile({ firstName, lastName }) {
+  if (!firstName?.trim() || !lastName?.trim()) throw new Error('Ad ve soyad boş olamaz.')
+  try {
+    currentUser = toProfile(
+      await call('/users/me', { method: 'PATCH', body: { first_name: firstName.trim(), last_name: lastName.trim() } }),
+    )
+  } catch (err) {
+    if (err.status === 422) throw new Error('Ad ve soyadı kontrol et (çok uzun ya da geçersiz karakter olabilir).')
+    throw err
+  }
+  return currentUser
 }
 
 export function logout() {
@@ -353,7 +380,17 @@ export async function submitInitialExam(courseId, answers, attemptId) {
     body: answersBody(courseId, attemptId, answers),
   })
   attempts.delete(courseId + ':' + attemptId)
-  return res
+  return { ...res, summary: summaryOf(res.results) }
+}
+
+// Backend sonuçlarından kazanım bazında doğru/yanlış/boş özeti
+function summaryOf(results) {
+  return examSummary(
+    results.map((r) => ({
+      outcomeId: String(r.learning_outcome_id),
+      result: r.selected_option_id === null || r.selected_option_id === undefined ? 'blank' : r.is_correct ? 'correct' : 'wrong',
+    })),
+  )
 }
 
 // Öğrenci soru havuzunu göremediği için zorluk başına soru sayısı bilinmiyor
@@ -438,11 +475,13 @@ async function examHistory(courseId) {
     const scores = perOutcome(r.results)
     const ids = Object.keys(scores)
     rows.push({
+      id: String(h.attempt_id),
       date: h.completed_at || h.started_at,
       type: typeLabel[h.assessment_type] || h.title,
       outcomeId: h.assessment_type === 'retest' && ids.length === 1 ? ids[0] : undefined,
       questionCount: r.total_questions,
       scores,
+      summary: summaryOf(r.results),
     })
   }
   return rows
@@ -456,6 +495,11 @@ async function courseScoped(fn) {
     if (err.status === 404) throw new ApiError(404, NOT_ENROLLED, err.detail)
     throw err
   }
+}
+
+// Sonuçlarım ekranı: tamamlanan sınavlar, en yenisi önce
+export async function getExamHistory(courseId) {
+  return courseScoped(async () => [...(await examHistory(courseId))].reverse())
 }
 
 export async function getLearningMap(courseId) {

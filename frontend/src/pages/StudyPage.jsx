@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { askAssistant, features, getOutcomes, getRecommendation } from '../api/api.js'
 
-export default function StudyPage({ course, outcome, setOutcome, go }) {
+export default function StudyPage({ course, outcome, setOutcome, go, initialPrompt = '', onPromptUsed = () => {} }) {
   const [outcomes, setOutcomes] = useState([])
   const [messages, setMessages] = useState([])
-  const [input, setInput] = useState('')
+  const [input, setInput] = useState(initialPrompt) // Ders Notları'ndan gelen hazır soru
   const [loading, setLoading] = useState(false)
   const [mode, setMode] = useState('topic_explanation') // canlı modda cevap türü
   const endRef = useRef(null)
@@ -23,6 +23,11 @@ export default function StudyPage({ course, outcome, setOutcome, go }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
+
+  // Hazır soru bir kez kullanılır
+  useEffect(() => {
+    if (initialPrompt) onPromptUsed()
+  }, [initialPrompt, onPromptUsed])
 
   const suggestions = outcome
     ? [

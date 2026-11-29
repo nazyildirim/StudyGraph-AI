@@ -15,6 +15,7 @@ import {
   pickQuestions,
   statusesFromScores,
   recommendationFromStatuses,
+  examSummary,
 } from './learningLogic.js'
 import { outcomes, initialExam, retestQuestions } from './mockData.js'
 
@@ -121,4 +122,20 @@ test('backend durumlarından öneri çıkarılır', () => {
   const rec = recommendationFromStatuses(outcomes, st, order)
   assert.equal(rec.outcome.id, 'k3')
   assert.deepEqual(rec.blockedTopics, ['Zaman Karmaşıklığı', 'Bubble Sort']) // ikisinin de doğrudan ön koşulu k3
+})
+
+test('sınav özeti: toplam ve kazanım bazında doğru/yanlış/boş', () => {
+  const s = examSummary([
+    { outcomeId: 'k1', result: 'correct' },
+    { outcomeId: 'k1', result: 'wrong' },
+    { outcomeId: 'k2', result: 'blank' },
+    { outcomeId: 'k2', result: 'correct' },
+  ])
+  assert.equal(s.total, 4)
+  assert.equal(s.correct, 2)
+  assert.equal(s.wrong, 1)
+  assert.equal(s.blank, 1)
+  assert.equal(s.score, 50)
+  assert.deepEqual(s.byOutcome.k1, { correct: 1, wrong: 1, blank: 0, total: 2, score: 50 })
+  assert.equal(s.byOutcome.k2.blank, 1)
 })

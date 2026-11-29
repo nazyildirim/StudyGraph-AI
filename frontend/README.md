@@ -16,6 +16,12 @@ Windows PowerShell'de `npm` komutu "running scripts is disabled" hatası verirse
 
 Testler: `npm.cmd test` (14 birim testi). Backend açıkken: `npm.cmd run test:entegrasyon`.
 
+## Öğrenci ekranları
+
+Ana Sayfa (sıradaki konu, genel ilerleme, son sınav), Öğrenme Haritam, Çalış & Asistan, Ders Notları
+(hocanın yüklediği notlar, konuya göre filtre, “asistana sor”), Sonuçlarım (her sınavda kazanım bazında
+doğru/yanlış/boş) ve Profil (ad soyad güncelleme). Başlangıç sınavından sonra sonuç özeti gösterilir.
+
 ## Canlı mod ve demo modu
 
 ```bash

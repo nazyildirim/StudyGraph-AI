@@ -177,3 +177,22 @@ export function recommendationFromStatuses(outcomes, statuses, learningOrder) {
     .map((id) => byId[id].name)
   return { outcome: byId[nextId], blockedTopics }
 }
+
+// ------------------------------------------------------------
+// SINAV SONUÇ ÖZETİ (Sonuçlarım ekranı ve sınav sonrası özet)
+// items: [{ outcomeId, result: 'correct' | 'wrong' | 'blank' }]
+// ------------------------------------------------------------
+export function examSummary(items) {
+  const empty = () => ({ correct: 0, wrong: 0, blank: 0, total: 0, score: 0 })
+  const total = empty()
+  const byOutcome = {}
+  for (const it of items) {
+    const o = (byOutcome[it.outcomeId] = byOutcome[it.outcomeId] || empty())
+    for (const t of [o, total]) {
+      t.total++
+      t[it.result]++
+    }
+  }
+  for (const t of [total, ...Object.values(byOutcome)]) t.score = t.total ? Math.round((t.correct / t.total) * 100) : 0
+  return { ...total, byOutcome }
+}

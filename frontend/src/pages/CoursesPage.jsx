@@ -27,7 +27,7 @@ export default function CoursesPage({ onSelectCourse }) {
               disabled={!c.active}
               onClick={() => onSelectCourse(c)}
             >
-              {c.active ? 'Derse başla' : 'Hazırlanıyor'}
+              {c.active ? 'Derse git' : 'Hazırlanıyor'}
             </button>
           </div>
         ))}

@@ -1,7 +1,8 @@
 // ------------------------------------------------------------
 // ANA UYGULAMA
 // Hangi ekranın gösterileceğine burası karar verir.
-// Akış: Giriş → Dersler → Başlangıç sınavı → Harita → Çalış → Tekrar sınavı → Harita
+// Öğrenci akışı: Giriş → Ana sayfa → Başlangıç sınavı → Sonuç → Harita → Çalış → Tekrar sınavı → Harita
+// Öğrencinin diğer ekranları: Ders Notları, Sonuçlarım, Profil
 // ------------------------------------------------------------
 import { useEffect, useState } from 'react'
 import './App.css'
@@ -15,6 +16,10 @@ import StudyPage from './pages/StudyPage.jsx'
 import RetestPage from './pages/RetestPage.jsx'
 import InstructorPage from './pages/InstructorPage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import NotesPage from './pages/NotesPage.jsx'
+import ResultsPage from './pages/ResultsPage.jsx'
+import ProfilePage from './pages/ProfilePage.jsx'
 
 const DEFAULT_COURSE = { id: 1, code: 'BİM201', name: 'Algoritma Analizi' }
 
@@ -24,6 +29,7 @@ export default function App() {
   const [course, setCourse] = useState(DEFAULT_COURSE) // seçili ders
   const [outcome, setOutcome] = useState(null) // çalışılan konu
   const [notice, setNotice] = useState('') // giriş ekranında gösterilecek mesaj
+  const [prompt, setPrompt] = useState('') // asistana hazır yazılmış soru (Ders Notları'ndan)
 
   // Canlı modda ilk dersi varsayılan yap
   useEffect(() => {
@@ -47,6 +53,13 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
+  // Bir konuyu çalışmaya git (isteğe bağlı hazır soruyla)
+  function study(o, question = '') {
+    if (o) setOutcome(o)
+    setPrompt(question)
+    go('study')
+  }
+
   if (!user) {
     return (
       <LoginPage
@@ -54,7 +67,7 @@ export default function App() {
         onLogin={(u) => {
           setNotice('')
           setUser(u)
-          go({ instructor: 'instructor', admin: 'admin' }[u.role] || 'courses')
+          go({ instructor: 'instructor', admin: 'admin' }[u.role] || 'home')
         }}
       />
     )
@@ -67,7 +80,7 @@ export default function App() {
         <CoursesPage
           onSelectCourse={(c) => {
             setCourse(c)
-            go('exam')
+            go('home')
           }}
         />
       )
@@ -75,20 +88,32 @@ export default function App() {
     case 'exam':
       content = <ExamPage course={course} onFinished={() => go('map')} go={go} />
       break
+    case 'home':
+      content = <HomePage user={user} course={course} go={go} onStudy={(o) => study(o)} />
+      break
     case 'map':
+      content = <MapPage course={course} go={go} onStudy={(o) => study(o)} />
+      break
+    case 'study':
       content = (
-        <MapPage
+        <StudyPage
           course={course}
+          outcome={outcome}
+          setOutcome={setOutcome}
           go={go}
-          onStudy={(o) => {
-            setOutcome(o)
-            go('study')
-          }}
+          initialPrompt={prompt}
+          onPromptUsed={() => setPrompt('')}
         />
       )
       break
-    case 'study':
-      content = <StudyPage course={course} outcome={outcome} setOutcome={setOutcome} go={go} />
+    case 'notes':
+      content = <NotesPage course={course} onAsk={(o, q) => study(o, q)} />
+      break
+    case 'results':
+      content = <ResultsPage course={course} go={go} />
+      break
+    case 'profile':
+      content = <ProfilePage onUpdated={(p) => setUser((u) => ({ ...u, ...p }))} />
       break
     case 'retest':
       content = <RetestPage course={course} outcome={outcome} go={go} />

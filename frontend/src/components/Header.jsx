@@ -3,9 +3,12 @@ import { features } from '../api/api.js'
 
 export default function Header({ user, page, go, onLogout }) {
   const studentLinks = [
-    { id: 'courses', label: 'Dersler' },
+    { id: 'home', label: 'Ana Sayfa' },
     { id: 'map', label: 'Öğrenme Haritam' },
     { id: 'study', label: 'Çalış & Asistan' },
+    { id: 'notes', label: 'Ders Notları' },
+    { id: 'results', label: 'Sonuçlarım' },
+    { id: 'courses', label: 'Dersler' },
   ]
   const linksByRole = {
     student: studentLinks,
@@ -37,7 +40,14 @@ export default function Header({ user, page, go, onLogout }) {
             Demo
           </span>
         )}
-        <span className="muted">{user.name}</span>
+        <button
+          type="button"
+          className={`navlink user-link ${page === 'profile' ? 'active' : ''}`}
+          onClick={() => go('profile')}
+          title="Profilim"
+        >
+          {user.name}
+        </button>
         <button type="button" className="btn ghost small" onClick={onLogout}>
           Çıkış
         </button>
