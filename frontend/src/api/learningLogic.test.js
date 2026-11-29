@@ -10,6 +10,9 @@ import {
   hasCycle,
   topologicalOrder,
   recommendNext,
+  parseQuestionCount,
+  studyPlan,
+  progressChanges,
   retestDecision,
   retestScore,
   pickQuestions,
@@ -138,4 +141,28 @@ test('sınav özeti: toplam ve kazanım bazında doğru/yanlış/boş', () => {
   assert.equal(s.score, 50)
   assert.deepEqual(s.byOutcome.k1, { correct: 1, wrong: 1, blank: 0, total: 2, score: 50 })
   assert.equal(s.byOutcome.k2.blank, 1)
+})
+
+test('Diğer soru sayısı: 1 ile 50 arasında tam sayı olmalı', () => {
+  assert.deepEqual(parseQuestionCount('12'), { count: 12, error: '' })
+  assert.equal(parseQuestionCount('0').count, null)
+  assert.equal(parseQuestionCount('51').count, null)
+  assert.equal(parseQuestionCount('abc').count, null)
+  assert.equal(parseQuestionCount('7.5').count, null)
+})
+
+test('çalışma planı: sadece ön koşulları tamam olan eksik konular, öneriyle aynı sırada', () => {
+  const scores = { k1: 90, k2: 50, k3: 30, k4: 20, k5: 25 }
+  const plan = studyPlan(outcomes, scores)
+  assert.equal(plan[0].outcome.id, recommendNext(outcomes, scores).outcome.id)
+  for (const p of plan) {
+    assert.ok((scores[p.outcome.id] ?? 0) < 70)
+    assert.ok(p.outcome.prerequisites.every((id) => (scores[id] ?? 0) >= 70))
+  }
+})
+
+test('gelişim takibi: ilk sınav → şimdi farkı', () => {
+  const o = [{ id: 'a', name: 'A', prerequisites: [] }, { id: 'b', name: 'B', prerequisites: [] }]
+  const rows = progressChanges(o, { a: 0, b: 50 }, { a: 100 })
+  assert.deepEqual(rows.map((r) => [r.first, r.now, r.diff]), [[0, 100, 100], [50, 50, 0]])
 })

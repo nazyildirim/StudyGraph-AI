@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { getLearningMap, getRecommendation } from '../api/api.js'
 import { levelOf, levelLabels, difficultyLabels } from '../api/learningLogic.js'
 import LearningGraph from '../components/LearningGraph.jsx'
+import TopicActions from '../components/TopicActions.jsx'
 
-export default function MapPage({ course, go, onStudy }) {
+export default function MapPage({ course, go, onStudy, actions }) {
   const [map, setMap] = useState(null)
   const [rec, setRec] = useState(undefined)
   const [selected, setSelected] = useState(null)
@@ -109,9 +110,17 @@ export default function MapPage({ course, go, onStudy }) {
             Ön koşulları:{' '}
             {selected.prerequisites.length ? selected.prerequisites.map((p) => byId[p].name).join(', ') : 'yok'}
           </p>
-          <button type="button" className="btn" onClick={() => onStudy(selected)}>
-            Bu konuyu çalış
-          </button>
+          <p className="muted small">Bu konuyu nasıl çalışmak istersin?</p>
+          <TopicActions
+            outcome={selected}
+            course={course}
+            scores={map.scores}
+            thresholds={map.thresholds}
+            prerequisitesOk={selected.prerequisites.every(
+              (p) => levelOf(map.scores[p], map.thresholds) === 'sufficient',
+            )}
+            actions={actions}
+          />
         </div>
       )}
 

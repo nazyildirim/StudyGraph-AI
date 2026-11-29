@@ -20,7 +20,10 @@ Testler: `npm.cmd test` (14 birim testi). Backend açıkken: `npm.cmd run test:e
 
 Ana Sayfa (sıradaki konu, genel ilerleme, son sınav), Öğrenme Haritam, Çalış & Asistan, Ders Notları
 (hocanın yüklediği notlar, konuya göre filtre, “asistana sor”), Sonuçlarım (her sınavda kazanım bazında
-doğru/yanlış/boş) ve Profil (ad soyad güncelleme). Başlangıç sınavından sonra sonuç özeti gösterilir.
+doğru/yanlış/boş ve "Gelişimim": ilk sınav → şimdiki puan) ve Profil (ad soyad güncelleme). Başlangıç sınavından
+sonra sonuç özeti gösterilir. Ana sayfada "Bugün çalışman önerilen konular" planı vardır. Haritada bir konuya
+tıklanınca dört seçenek çıkar: Ders notunu oku, Video izle (konu adıyla YouTube araması açar), Asistana sor,
+Mini test çöz (5 soruluk tekrar sınavı).
 
 ## Canlı mod ve demo modu
 
@@ -47,7 +50,7 @@ Akademisyen girişi, sekmeler:
 
 Yönetici girişi: kullanıcı ekleme, rol değiştirme, hesabı pasif/aktif yapma ve rol-yetki matrisi. Son aktif yöneticinin yetkisi kaldırılamaz.
 
-**Tekrar sınavı ayarları:** öğrenci zorluğu (Karışık / Kolay / Orta / Zor) ve soru sayısını (3 / 5 / 10) kendisi seçer. Her kazanımın havuzunda 10 soru var. Sadece kolay sorularla girilen sınav konuyu "Yeterli" yapamaz (puan en fazla eşiğin 1 altına sayılır). Başlangıç sınavı herkes için sabit 15 sorudur.
+**Tekrar sınavı ayarları:** öğrenci zorluğu (Karışık / Kolay / Orta / Zor) ve soru sayısını (5 / 10 / 15 ya da "Diğer" ile 1–50 arası) kendisi seçer; havuzda daha az soru varsa sınav mevcut sorularla açılır ve öğrenciye söylenir. Her kazanımın havuzunda 10 soru var. Sadece kolay sorularla girilen sınav konuyu "Yeterli" yapamaz (puan en fazla eşiğin 1 altına sayılır). Başlangıç sınavı herkes için sabit 15 sorudur.
 
 Öğrenci haritasında "İlerlemem" bölümü her kazanımda ilk sınav puanını ve şu anki puanı karşılaştırır.
 

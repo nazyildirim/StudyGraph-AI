@@ -21,8 +21,12 @@ Ek kütüphane gerekmez, Node'un kendi test aracıyla çalışır.
 | İstenen zorlukta ve sayıda soru seçilir, karışıkta dengeli dağılır, soru tekrar etmez | Geçti |
 | Backend durum kuralının kopyası (completed / review / study / blocked) | Geçti |
 | Backend durumlarından öneri ve engelli konular çıkarılır | Geçti |
+| Sınav özeti: kazanım bazında doğru / yanlış / boş ve yüzde | Geçti |
+| "Diğer" soru sayısı: 1–50 arası tam sayı kabul edilir | Geçti |
+| Çalışma planı: sadece ön koşulları tamam eksik konular, öneriyle aynı sırada | Geçti |
+| Gelişim takibi: ilk sınav → şimdiki puan farkı | Geçti |
 
-**Toplam: 14 test, 14 geçti** (24.11.2026).
+**Toplam: 18 test, 18 geçti** (29.11.2026).
 
 Entegrasyon testi (`npm.cmd run test:entegrasyon`): 11 kontrol, hepsi geçti. Ayrıntı: `docs/ENTEGRASYON.md`.
 
@@ -51,6 +55,12 @@ Konsolda hata çıkmadı.
 | E3 | "Farklı ayarlarla tekrar dene" → Karışık + 10 soru, 10/10 | 10 soru gelir, puan %69 → %100, sonraki konu önerilir | Geçti |
 | E4 | Ölçüm geçmişi | Satırda zorluk ve soru sayısı yazar | Geçti |
 | E5 | Akademisyen soru bankası | Her soruda zorluk etiketi, yeni soruda zorluk seçimi | Geçti |
+| E6 | Tekrar sınavında soru sayısı: 5 / 10 / 15 / Diğer | "Diğer"de 60 ve 0 reddedilir, 12 kabul edilir, 12 soru gelir | Geçti |
+| E7 | Haritada konuya tıklama | Notu oku, Video izle, Asistana sor, Mini test çöz; ön koşulu eksik ya da tamamlanmış konuda mini test kapalı | Geçti |
+| E8 | "Ders notunu oku" | Ders Notları o konuya süzülmüş açılır; menüden açınca tüm notlar | Geçti |
+| E9 | "Mini test çöz" | Başlık "Mini Test", 5 soru seçili gelir | Geçti |
+| E10 | Ana sayfa çalışma planı | Sadece ön koşulu tamam eksik konular listelenir, her birinde 4 seçenek | Geçti |
+| E11 | Sonuçlarım → Gelişimim | Tekrar sınavından sonra "İç İçe Döngüler %0 → %100 (+100)" | Geçti |
 
 ## 2b. Canlı mod (backend sözleşmesi) testleri
 

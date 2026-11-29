@@ -2,11 +2,12 @@
 // Sıradaki konu, genel ilerleme, son sınav ve hızlı geçişler.
 import { useEffect, useState } from 'react'
 import { getExamHistory, getLearningMap, getRecommendation } from '../api/api.js'
-import { levelOf } from '../api/learningLogic.js'
+import { levelOf, levelLabels, studyPlan } from '../api/learningLogic.js'
+import TopicActions from '../components/TopicActions.jsx'
 
 const dateText = (d) => new Date(d).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
 
-export default function HomePage({ user, course, go, onStudy }) {
+export default function HomePage({ user, course, go, onStudy, actions }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
@@ -40,6 +41,7 @@ export default function HomePage({ user, course, go, onStudy }) {
   const measured = Object.keys(map.scores).length
   const sufficient = map.outcomes.filter((o) => levelOf(map.scores[o.id], map.thresholds) === 'sufficient').length
   const last = history[0]
+  const plan = studyPlan(map.outcomes, map.scores, map.thresholds, 3)
 
   // Henüz sınav yok: tek, net bir başlangıç adımı
   if (measured === 0) {
@@ -87,6 +89,35 @@ export default function HomePage({ user, course, go, onStudy }) {
         <div className="card recommendation done">
           <h2>Tebrikler!</h2>
           <p className="muted">Bu dersteki tüm kazanımlarda yeterli seviyedesin.</p>
+        </div>
+      )}
+
+      {plan.length > 0 && (
+        <div className="card plan">
+          <h3>Bugün çalışman önerilen konular</h3>
+          <p className="muted small">
+            Eksik olduğun ve ön koşulları tamam olan konular, öğrenme sırasına göre. Her konu için önerilen yol:
+            notu oku → asistanla kısa tekrar → 5 soruluk mini test.
+          </p>
+          <ol className="plan-list">
+            {plan.map((p, i) => (
+              <li key={p.outcome.id} className={i === 0 ? 'first' : ''}>
+                <div className="plan-head">
+                  <b>{p.outcome.name}</b>
+                  <span className={`tag level-${levelOf(p.score ?? undefined, map.thresholds)}`}>
+                    {p.score === null ? 'Henüz ölçülmedi' : `%${p.score} · ${levelLabels[levelOf(p.score, map.thresholds)]}`}
+                  </span>
+                </div>
+                <TopicActions
+                  outcome={p.outcome}
+                  course={course}
+                  scores={map.scores}
+                  thresholds={map.thresholds}
+                  actions={actions}
+                />
+              </li>
+            ))}
+          </ol>
         </div>
       )}
 

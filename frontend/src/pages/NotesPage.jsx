@@ -4,10 +4,10 @@
 import { useEffect, useState } from 'react'
 import { features, getMaterials, getOutcomes } from '../api/api.js'
 
-export default function NotesPage({ course, onAsk }) {
+export default function NotesPage({ course, onAsk, initialTopic = '' }) {
   const [materials, setMaterials] = useState(null)
   const [outcomes, setOutcomes] = useState([])
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter] = useState(initialTopic) // haritadan gelindiyse o konu seçili gelir
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -55,6 +55,11 @@ export default function NotesPage({ course, onAsk }) {
       {shown.length === 0 && !error ? (
         <div className="card empty">
           <p className="muted">{filter ? 'Bu konu için yüklenmiş not yok.' : 'Bu derse henüz not yüklenmemiş.'}</p>
+          {filter && (
+            <button type="button" className="btn small" onClick={() => setFilter('')}>
+              Tüm notları göster
+            </button>
+          )}
         </div>
       ) : (
         <div className="notes-grid">

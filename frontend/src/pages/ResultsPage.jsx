@@ -1,8 +1,8 @@
 // ÖĞRENCİ: SONUÇLARIM
 // Tamamlanan sınavların listesi; birine tıklayınca kazanım bazında doğru/yanlış/boş özeti.
 import { useEffect, useState } from 'react'
-import { getExamHistory, getOutcomes } from '../api/api.js'
-import { difficultyLabels } from '../api/learningLogic.js'
+import { getExamHistory, getLearningMap, getOutcomes } from '../api/api.js'
+import { difficultyLabels, levelOf, progressChanges } from '../api/learningLogic.js'
 import ExamSummary from '../components/ExamSummary.jsx'
 
 const dateText = (d) => new Date(d).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -13,10 +13,12 @@ export default function ResultsPage({ course, go }) {
   const [outcomes, setOutcomes] = useState([])
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
+  const [map, setMap] = useState(null) // gelişim takibi için: ilk sınav ve şimdiki puanlar
 
   useEffect(() => {
     setError('')
     getOutcomes(course.id).then(setOutcomes).catch(() => setOutcomes([]))
+    getLearningMap(course.id).then(setMap).catch(() => setMap(null))
     getExamHistory(course.id)
       .then((h) => {
         setHistory(h)
@@ -39,6 +41,37 @@ export default function ResultsPage({ course, go }) {
       <p className="muted">{course.name} dersinde tamamladığın sınavlar.</p>
 
       {error && <p className="error">{error}</p>}
+
+      {map && map.history.length > 0 && (() => {
+        const rows = progressChanges(map.outcomes, map.history[0].scores, map.scores)
+        const improved = rows.filter((r) => r.diff > 0).length
+        return (
+          <div className="card growth">
+            <h3>Gelişimim</h3>
+            <p className="muted small">
+              İlk sınavdaki puanın → şimdiki puanın.
+              {map.history.length > 1
+                ? ` ${improved} konuda ilerleme var.`
+                : ' Tekrar sınavı çözdükçe değişim burada görünecek.'}
+            </p>
+            <ul className="growth-list">
+              {rows.map((r) => (
+                <li key={r.outcome.id}>
+                  <span className="g-name">{r.outcome.name}</span>
+                  <span className="g-change">
+                    <span className={`cell level-${levelOf(r.first, map.thresholds)}`}>%{r.first}</span>
+                    <span className="muted"> → </span>
+                    <span className={`cell level-${levelOf(r.now, map.thresholds)}`}>%{r.now}</span>
+                  </span>
+                  <span className={`g-diff ${r.diff > 0 ? 'up' : r.diff < 0 ? 'down' : ''}`}>
+                    {r.diff > 0 ? `+${r.diff}` : r.diff < 0 ? r.diff : '='}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })()}
 
       {history.length === 0 && !error ? (
         <div className="card empty">

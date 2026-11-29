@@ -102,7 +102,18 @@ export function retestDecision(correctCount) {
 // TEKRAR SINAVI AYARLARI (zorluk ve soru sayısı öğrenci tarafından seçilir)
 // ------------------------------------------------------------
 export const difficultyLabels = { mixed: 'Karışık', easy: 'Kolay', medium: 'Orta', hard: 'Zor' }
-export const questionCountOptions = [3, 5, 10]
+export const questionCountOptions = [5, 10, 15] // "Diğer" ile öğrenci kendisi de yazabilir
+export const MAX_RETEST_QUESTIONS = 50 // backend sınırı (question_count <= 50)
+
+// "Diğer" kutusuna yazılan soru sayısını kontrol eder.
+export function parseQuestionCount(text, max = MAX_RETEST_QUESTIONS) {
+  const t = String(text ?? '').trim()
+  if (!/^\d+$/.test(t)) return { count: null, error: 'Soru sayısı için bir tam sayı yaz.' }
+  const n = Number(t)
+  if (n < 1) return { count: null, error: 'En az 1 soru seçmelisin.' }
+  if (n > max) return { count: null, error: `En fazla ${max} soru seçebilirsin.` }
+  return { count: n, error: '' }
+}
 
 // Tekrar sınavı puanı: doğru oranı.
 // Kural: Sadece kolay sorularla girilen sınav konuyu "yeterli" yapamaz;
@@ -195,4 +206,34 @@ export function examSummary(items) {
   }
   for (const t of [total, ...Object.values(byOutcome)]) t.score = t.total ? Math.round((t.correct / t.total) * 100) : 0
   return { ...total, byOutcome }
+}
+
+// ------------------------------------------------------------
+// KİŞİSEL ÇALIŞMA PLANI (Ana Sayfa: "Bugün çalışman önerilen konular")
+// Yeterli olmayan ve tüm ön koşulları yeterli olan konular, öğrenme sırasıyla.
+// İlk sıradaki, haritadaki "sıradaki önerilen konu" ile aynıdır.
+// ------------------------------------------------------------
+export function studyPlan(outcomes, scores, thresholds = defaultThresholds, limit = 3) {
+  const plan = []
+  for (const o of topologicalOrder(outcomes)) {
+    if (levelOf(scores[o.id], thresholds) === 'sufficient') continue
+    const prereqsOk = o.prerequisites.every((p) => levelOf(scores[p], thresholds) === 'sufficient')
+    if (!prereqsOk) continue
+    plan.push({ outcome: o, score: scores[o.id] ?? null })
+    if (plan.length === limit) break
+  }
+  return plan
+}
+
+// ------------------------------------------------------------
+// GELİŞİM TAKİBİ: ilk sınav puanı → şimdiki puan (ör. "Döngüler: %0 → %100")
+// ------------------------------------------------------------
+export function progressChanges(outcomes, firstScores = {}, currentScores = {}) {
+  return outcomes
+    .filter((o) => firstScores[o.id] !== undefined || currentScores[o.id] !== undefined)
+    .map((o) => {
+      const first = firstScores[o.id] ?? 0
+      const now = currentScores[o.id] ?? first
+      return { outcome: o, first, now, diff: now - first }
+    })
 }

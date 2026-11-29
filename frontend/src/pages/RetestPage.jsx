@@ -4,7 +4,7 @@
 // 3) Sonuç: puan değişimi ve karar
 import { useEffect, useState } from 'react'
 import { features, getRetest, getRetestOptions, submitRetest } from '../api/api.js'
-import { difficultyLabels, questionCountOptions } from '../api/learningLogic.js'
+import { difficultyLabels, MAX_RETEST_QUESTIONS, parseQuestionCount, questionCountOptions } from '../api/learningLogic.js'
 import Quiz from '../components/Quiz.jsx'
 
 const difficultyHints = {
@@ -16,9 +16,18 @@ const difficultyHints = {
   hard: 'Kendini zorlamak için. Dikkatli düşünmen gereken sorular.',
 }
 
-export default function RetestPage({ course, outcome, go }) {
+export default function RetestPage({ course, outcome, go, initialCount = null, onCountUsed }) {
   const [options, setOptions] = useState(null) // her zorlukta kaç soru var
-  const [settings, setSettings] = useState({ difficulty: 'mixed', count: 5 })
+  const [settings, setSettings] = useState({ difficulty: 'mixed', count: initialCount || 5 })
+  const [custom, setCustom] = useState(null) // "Diğer" seçildiyse yazılan metin
+  const [customError, setCustomError] = useState('')
+  const [requested, setRequested] = useState(null) // sınava başlarken istenen soru sayısı
+  const [mini] = useState(initialCount !== null) // haritadan "Mini test çöz" ile gelindi (ilk açılışta sabitlenir)
+
+  // Mini test ayarı bir kez kullanılır; sonra normal tekrar sınavı gibi davranır
+  useEffect(() => {
+    if (initialCount !== null) onCountUsed?.()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [questions, setQuestions] = useState(null)
   const [result, setResult] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -44,6 +53,7 @@ export default function RetestPage({ course, outcome, go }) {
     setLoading(true)
     setError('')
     try {
+      setRequested(settings.count)
       setQuestions(await getRetest(course.id, outcome.id, settings))
     } catch (err) {
       setError(err.message)
@@ -124,6 +134,12 @@ export default function RetestPage({ course, outcome, go }) {
               : 'Yarım kalan tekrar sınavına kaldığın yerden devam ediyorsun.'}
           </p>
         )}
+        {!questions.resumed && requested && questions.length < requested && (
+          <p className="note">
+            {requested} soru istedin; bu konunun soru havuzunda şu an {questions.length} uygun soru olduğu için sınav{' '}
+            {questions.length} soruyla açıldı.
+          </p>
+        )}
         {questions.unseen != null && questions.reused > 0 && (
           <p className="muted small">
             {questions.unseen} soru ilk kez karşına çıkıyor, {questions.reused} soru daha önce gördüğün sorulardan.
@@ -144,8 +160,12 @@ export default function RetestPage({ course, outcome, go }) {
 
   return (
     <div className="narrow">
-      <h1>{outcome.name} · Tekrar Sınavı</h1>
-      <p className="muted">Sınavı kendine göre ayarla. Sonuç bu konunun puanını güncelleyecek.</p>
+      <h1>{outcome.name} · {mini ? 'Mini Test' : 'Tekrar Sınavı'}</h1>
+      <p className="muted">
+        {mini
+          ? '5 soruluk kısa bir test hazırladık. İstersen zorluğu ve soru sayısını değiştirebilirsin. Sonuç bu konunun puanını güncelleyecek.'
+          : 'Sınavı kendine göre ayarla. Sonuç bu konunun puanını güncelleyecek.'}
+      </p>
 
       <div className="card settings">
         <h3>Zorluk</h3>
@@ -166,22 +186,57 @@ export default function RetestPage({ course, outcome, go }) {
         <p className="muted small">{difficultyHints[settings.difficulty]}</p>
 
         <h3>Soru sayısı</h3>
-        <div className="segmented">
+        <div className="segmented four">
           {questionCountOptions.map((n) => (
             <button
               key={n}
               type="button"
-              className={settings.count === n ? 'active' : ''}
-              onClick={() => setSettings({ ...settings, count: n })}
+              className={custom === null && settings.count === n ? 'active' : ''}
+              onClick={() => {
+                setCustom(null)
+                setCustomError('')
+                setSettings({ ...settings, count: n })
+              }}
             >
               {n} soru
             </button>
           ))}
+          <button
+            type="button"
+            className={custom !== null ? 'active' : ''}
+            onClick={() => setCustom(custom ?? String(settings.count))}
+          >
+            Diğer
+          </button>
         </div>
+        {custom !== null && (
+          <label className="custom-count">
+            Kaç soru olsun?
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max={known ? Math.min(available, MAX_RETEST_QUESTIONS) : MAX_RETEST_QUESTIONS}
+              value={custom}
+              autoFocus
+              onChange={(e) => {
+                setCustom(e.target.value)
+                const { count, error: err } = parseQuestionCount(e.target.value)
+                setCustomError(err)
+                if (count) setSettings({ ...settings, count })
+              }}
+            />
+            <span className="muted small">1 ile {MAX_RETEST_QUESTIONS} arası</span>
+          </label>
+        )}
+        {customError && <p className="error">{customError}</p>}
         {known && available < settings.count && (
           <p className="note">
             Bu zorlukta {available} soru var; sınav {willGet} soruyla yapılacak.
           </p>
+        )}
+        {!known && (
+          <p className="muted small">Soru havuzunda daha az soru varsa sınav, havuzdaki soru sayısıyla açılır.</p>
         )}
 
         {error && <p className="error">{error}</p>}
@@ -189,7 +244,7 @@ export default function RetestPage({ course, outcome, go }) {
           <span>
             <b>{willGet}</b> soru · {difficultyLabels[settings.difficulty]} · yaklaşık {Math.max(1, Math.round(willGet * 0.75))} dk
           </span>
-          <button type="button" className="btn primary" disabled={willGet === 0 || loading} onClick={start}>
+          <button type="button" className="btn primary" disabled={willGet === 0 || loading || Boolean(customError)} onClick={start}>
             {loading ? 'Hazırlanıyor…' : 'Sınava başla'}
           </button>
         </div>

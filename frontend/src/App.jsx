@@ -30,6 +30,8 @@ export default function App() {
   const [outcome, setOutcome] = useState(null) // çalışılan konu
   const [notice, setNotice] = useState('') // giriş ekranında gösterilecek mesaj
   const [prompt, setPrompt] = useState('') // asistana hazır yazılmış soru (Ders Notları'ndan)
+  const [notesTopic, setNotesTopic] = useState('') // Ders Notları açılınca seçili gelecek konu
+  const [retestCount, setRetestCount] = useState(null) // mini test için hazır soru sayısı
 
   // Canlı modda ilk dersi varsayılan yap
   useEffect(() => {
@@ -49,6 +51,7 @@ export default function App() {
   }, [])
 
   function go(next) {
+    if (next === 'notes') setNotesTopic('')
     setPage(next)
     window.scrollTo(0, 0)
   }
@@ -58,6 +61,21 @@ export default function App() {
     if (o) setOutcome(o)
     setPrompt(question)
     go('study')
+  }
+
+  // Bir konunun çalışma seçenekleri (harita ve ana sayfadaki çalışma planı)
+  const topicActions = {
+    notes: (o) => {
+      setNotesTopic(o.id)
+      setPage('notes') // go('notes') konu seçimini sıfırlar, burada sıfırlanmamalı
+      window.scrollTo(0, 0)
+    },
+    ask: (o) => study(o),
+    miniTest: (o) => {
+      setOutcome(o)
+      setRetestCount(5)
+      go('retest')
+    },
   }
 
   if (!user) {
@@ -89,10 +107,10 @@ export default function App() {
       content = <ExamPage course={course} onFinished={() => go('map')} go={go} />
       break
     case 'home':
-      content = <HomePage user={user} course={course} go={go} onStudy={(o) => study(o)} />
+      content = <HomePage user={user} course={course} go={go} onStudy={(o) => study(o)} actions={topicActions} />
       break
     case 'map':
-      content = <MapPage course={course} go={go} onStudy={(o) => study(o)} />
+      content = <MapPage course={course} go={go} onStudy={(o) => study(o)} actions={topicActions} />
       break
     case 'study':
       content = (
@@ -107,7 +125,7 @@ export default function App() {
       )
       break
     case 'notes':
-      content = <NotesPage course={course} onAsk={(o, q) => study(o, q)} />
+      content = <NotesPage course={course} onAsk={(o, q) => study(o, q)} initialTopic={notesTopic} key={`notes-${notesTopic}`} />
       break
     case 'results':
       content = <ResultsPage course={course} go={go} />
@@ -116,7 +134,7 @@ export default function App() {
       content = <ProfilePage onUpdated={(p) => setUser((u) => ({ ...u, ...p }))} />
       break
     case 'retest':
-      content = <RetestPage course={course} outcome={outcome} go={go} />
+      content = <RetestPage course={course} outcome={outcome} go={go} initialCount={retestCount} onCountUsed={() => setRetestCount(null)} />
       break
     case 'instructor':
       content = <InstructorPage />
