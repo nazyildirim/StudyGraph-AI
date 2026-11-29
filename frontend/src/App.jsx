@@ -7,6 +7,8 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { logout, getCourses } from './api/api.js'
+import { clearChats } from './chatStore.js'
+import { setMistakeOwner } from './mistakesStore.js'
 import Header from './components/Header.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import CoursesPage from './pages/CoursesPage.jsx'
@@ -20,6 +22,9 @@ import HomePage from './pages/HomePage.jsx'
 import NotesPage from './pages/NotesPage.jsx'
 import ResultsPage from './pages/ResultsPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
+import MistakesPage from './pages/MistakesPage.jsx'
+import Tour from './components/Tour.jsx'
+import { applyTheme, initialTheme } from './theme.js'
 
 const DEFAULT_COURSE = { id: 1, code: 'BİM201', name: 'Algoritma Analizi' }
 
@@ -32,6 +37,35 @@ export default function App() {
   const [prompt, setPrompt] = useState('') // asistana hazır yazılmış soru (Ders Notları'ndan)
   const [notesTopic, setNotesTopic] = useState('') // Ders Notları açılınca seçili gelecek konu
   const [retestCount, setRetestCount] = useState(null) // mini test için hazır soru sayısı
+  const [theme, setTheme] = useState(initialTheme) // açık / karanlık tema
+  const [showTour, setShowTour] = useState(false) // ilk giriş rehberi
+
+  useEffect(() => applyTheme(theme), [theme])
+
+  function tourKey(u) {
+    return `studygraph-rehber:${String(u?.email || u?.id || u?.name || '').toLowerCase()}`
+  }
+
+  // Rehber her öğrenciye bir kez kendiliğinden gösterilir (Profil'den tekrar açılabilir)
+  function maybeShowTour(u) {
+    if (u.role !== 'student') return
+    let seen = false
+    try {
+      seen = window.localStorage.getItem(tourKey(u)) === '1'
+    } catch {
+      seen = false
+    }
+    if (!seen) setShowTour(true)
+  }
+
+  function closeTour() {
+    setShowTour(false)
+    try {
+      window.localStorage.setItem(tourKey(user), '1')
+    } catch {
+      // depolama kapalı: rehber bir sonraki girişte yine görünür
+    }
+  }
 
   // Canlı modda ilk dersi varsayılan yap
   useEffect(() => {
@@ -41,6 +75,7 @@ export default function App() {
   // Canlı modda token süresi dolarsa (401) girişe dön
   useEffect(() => {
     const onExpired = () => {
+      clearChats()
       setUser(null)
       setOutcome(null)
       setPage('login')
@@ -53,7 +88,13 @@ export default function App() {
   function go(next) {
     if (next === 'notes') setNotesTopic('')
     setPage(next)
+    focusMain()
+  }
+
+  // Ekran okuyucu ve klavye kullanıcıları için: sayfa değişince odak yeni içeriğe geçer
+  function focusMain() {
     window.scrollTo(0, 0)
+    requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
   }
 
   // Bir konuyu çalışmaya git (isteğe bağlı hazır soruyla)
@@ -68,7 +109,7 @@ export default function App() {
     notes: (o) => {
       setNotesTopic(o.id)
       setPage('notes') // go('notes') konu seçimini sıfırlar, burada sıfırlanmamalı
-      window.scrollTo(0, 0)
+      focusMain()
     },
     ask: (o) => study(o),
     miniTest: (o) => {
@@ -84,7 +125,9 @@ export default function App() {
         notice={notice}
         onLogin={(u) => {
           setNotice('')
+          setMistakeOwner(u.email || u.id || u.name)
           setUser(u)
+          maybeShowTour(u)
           go({ instructor: 'instructor', admin: 'admin' }[u.role] || 'home')
         }}
       />
@@ -130,8 +173,13 @@ export default function App() {
     case 'results':
       content = <ResultsPage course={course} go={go} />
       break
+    case 'mistakes':
+      content = <MistakesPage course={course} go={go} actions={topicActions} onAsk={(o, q) => study(o, q)} />
+      break
     case 'profile':
-      content = <ProfilePage onUpdated={(p) => setUser((u) => ({ ...u, ...p }))} />
+      content = (
+        <ProfilePage onUpdated={(p) => setUser((u) => ({ ...u, ...p }))} onShowTour={() => setShowTour(true)} course={course} />
+      )
       break
     case 'retest':
       content = <RetestPage course={course} outcome={outcome} go={go} initialCount={retestCount} onCountUsed={() => setRetestCount(null)} />
@@ -148,18 +196,28 @@ export default function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#main">
+        İçeriğe geç
+      </a>
       <Header
         user={user}
         page={page}
         go={go}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onLogout={() => {
           logout()
+          clearChats()
+          setShowTour(false)
           setUser(null)
           setOutcome(null)
           go('login')
         }}
       />
-      <main className="container">{content}</main>
+      <main className="container" id="main" tabIndex={-1}>
+        {content}
+      </main>
+      {showTour && <Tour onClose={closeTour} go={go} />}
     </div>
   )
 }

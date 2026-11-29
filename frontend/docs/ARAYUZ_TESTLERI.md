@@ -25,8 +25,10 @@ Ek kütüphane gerekmez, Node'un kendi test aracıyla çalışır.
 | "Diğer" soru sayısı: 1–50 arası tam sayı kabul edilir | Geçti |
 | Çalışma planı: sadece ön koşulları tamam eksik konular, öneriyle aynı sırada | Geçti |
 | Gelişim takibi: ilk sınav → şimdiki puan farkı | Geçti |
+| Yanlışlarım: yanlış ve boşlar eklenir, sonra doğru çözülen düşer | Geçti |
+| Rozetler: ilk sınav, ilk konu, tam isabet, 3 gün seri | Geçti |
 
-**Toplam: 18 test, 18 geçti** (29.11.2026).
+**Toplam: 20 test, 20 geçti** (29.11.2026).
 
 Entegrasyon testi (`npm.cmd run test:entegrasyon`): 11 kontrol, hepsi geçti. Ayrıntı: `docs/ENTEGRASYON.md`.
 
@@ -61,6 +63,12 @@ Konsolda hata çıkmadı.
 | E9 | "Mini test çöz" | Başlık "Mini Test", 5 soru seçili gelir | Geçti |
 | E10 | Ana sayfa çalışma planı | Sadece ön koşulu tamam eksik konular listelenir, her birinde 4 seçenek | Geçti |
 | E11 | Sonuçlarım → Gelişimim | Tekrar sınavından sonra "İç İçe Döngüler %0 → %100 (+100)" | Geçti |
+| E12 | İlk giriş rehberi | İlk girişte 3 adım; klavyeyle ilerler; ikinci girişte çıkmaz; Profil'den tekrar açılır, Esc ile kapanır | Geçti |
+| E13 | Yanlışlarım | Başlangıç sınavındaki 9 yanlış konu sırasıyla listelenir; canlıda doğru cevap gösterilmez, demoda gösterilebilir; "Asistana sor" soruyu asistana taşır | Geçti |
+| E14 | Asistan sohbeti | Sayfa değişince sohbet durur, her konunun sohbeti ayrıdır, "Sohbeti temizle" ve çıkış yapınca silinir | Geçti |
+| E15 | Erişilebilirlik | Harita kutuları Tab ile gezilir, Enter/Boşluk ile seçilir; ekran okuyucu etiketi (ör. "İç İçe Döngüler: yüzde 0, Eksik, önerilen konu"); seviye simgeleri ✓ ! ✗; "İçeriğe geç" bağlantısı; sayfa değişince odak içeriğe geçer | Geçti |
+| E16 | Rozetler | Başlangıçta 1 rozet; mini testte tam puandan sonra "İlk konu" ve "Tam isabet" | Geçti |
+| E17 | Karanlık mod | Düğmeyle açılır, seçim saklanır, sayfa yenilenince korunur; giriş ekranı dahil tüm ekranlar okunaklı | Geçti |
 
 ## 2b. Canlı mod (backend sözleşmesi) testleri
 

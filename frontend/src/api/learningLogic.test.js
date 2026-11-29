@@ -13,6 +13,8 @@ import {
   parseQuestionCount,
   studyPlan,
   progressChanges,
+  updateMistakes,
+  earnedBadges,
   retestDecision,
   retestScore,
   pickQuestions,
@@ -165,4 +167,32 @@ test('gelişim takibi: ilk sınav → şimdi farkı', () => {
   const o = [{ id: 'a', name: 'A', prerequisites: [] }, { id: 'b', name: 'B', prerequisites: [] }]
   const rows = progressChanges(o, { a: 0, b: 50 }, { a: 100 })
   assert.deepEqual(rows.map((r) => [r.first, r.now, r.diff]), [[0, 100, 100], [50, 50, 0]])
+})
+
+test('yanlışlarım: yanlış ve boşlar eklenir, sonra doğru çözülen düşer', () => {
+  const qs = [
+    { id: 'q1', outcomeId: 'k1', text: 'S1', options: ['a', 'b'] },
+    { id: 'q2', outcomeId: 'k1', text: 'S2', options: ['a', 'b'] },
+    { id: 'q3', outcomeId: 'k2', text: 'S3', options: ['a', 'b'] },
+  ]
+  let list = updateMistakes([], qs, { q1: 0, q2: 1 }, { q1: true, q2: false, q3: false })
+  assert.deepEqual(list.map((m) => [m.id, m.chosen]), [['q2', 1], ['q3', null]])
+  list = updateMistakes(list, [qs[1]], { q2: 0 }, { q2: true })
+  assert.deepEqual(list.map((m) => m.id), ['q3'])
+  assert.equal(updateMistakes(list, qs, {}, {}).length, 1) // değerlendirilmeyen soru listeyi değiştirmez
+})
+
+test('rozetler: ilk sınav, ilk konu, tam isabet ve 3 gün seri', () => {
+  const o = [{ id: 'a' }, { id: 'b' }]
+  const history = [
+    { date: '2026-11-27T10:00:00', scores: { a: 0, b: 80 }, summary: { correct: 3, total: 6 } },
+    { date: '2026-11-28T10:00:00', scores: { a: 50, b: 80 }, summary: { correct: 2, total: 5 } },
+    { date: '2026-11-29T10:00:00', scores: { a: 100, b: 80 }, summary: { correct: 5, total: 5 } },
+  ]
+  const { badges, streak } = earnedBadges(o, history, { a: 100, b: 80 })
+  const got = Object.fromEntries(badges.map((b) => [b.id, b.earned]))
+  assert.equal(streak, 3)
+  assert.deepEqual(got, { 'first-exam': true, 'first-topic': true, perfect: true, streak3: true, half: true, all: true })
+  const none = earnedBadges(o, [], {})
+  assert.ok(none.badges.every((b) => !b.earned))
 })

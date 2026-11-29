@@ -380,10 +380,15 @@ export async function submitInitialExam(courseId, answers, attemptId) {
     body: answersBody(courseId, attemptId, answers),
   })
   attempts.delete(courseId + ':' + attemptId)
-  return { ...res, summary: summaryOf(res.results) }
+  return { ...res, summary: summaryOf(res.results), correctness: correctnessOf(res.results) }
 }
 
 // Backend sonuçlarından kazanım bazında doğru/yanlış/boş özeti
+// Yanlışlarım için soru bazında doğru/yanlış (backend doğru cevabın kendisini göndermez)
+function correctnessOf(results) {
+  return Object.fromEntries(results.map((r) => [String(r.question_id), Boolean(r.is_correct)]))
+}
+
 function summaryOf(results) {
   return examSummary(
     results.map((r) => ({
@@ -442,6 +447,7 @@ export async function submitRetest(courseId, outcomeId, answers, difficulty = 'm
     capped: false,
     difficulty,
     decision: retestDecision(Math.round((correct / Math.max(total, 1)) * 5)),
+    correctness: correctnessOf(res.results),
   }
 }
 

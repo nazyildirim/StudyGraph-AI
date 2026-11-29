@@ -25,6 +25,14 @@ sonra sonuç özeti gösterilir. Ana sayfada "Bugün çalışman önerilen konul
 tıklanınca dört seçenek çıkar: Ders notunu oku, Video izle (konu adıyla YouTube araması açar), Asistana sor,
 Mini test çöz (5 soruluk tekrar sınavı).
 
+**Yanlışlarım:** sınavlarda yanlış yapılan ya da boş bırakılan sorular konuya göre toplanır; sonraki sınavda doğru
+çözülen soru listeden düşer. Backend doğru cevabı öğrenciye göndermediği için canlı modda doğru cevap gösterilmez
+(demo modda gösterilebilir); öğrenci soruyu asistana sorabilir. Liste öğrencinin kendi tarayıcısında saklanır.
+
+**Kullanıcı deneyimi:** ilk girişte 3 adımlık rehber (Profil'den tekrar açılır), asistan sohbetinin sayfa değişince
+korunması, rozetler, karanlık mod ve erişilebilirlik (klavyeyle harita, ekran okuyucu etiketleri, renk körleri için
+✓ / ! / ✗ simgeleri, görünür odak çizgisi, "İçeriğe geç" bağlantısı).
+
 ## Canlı mod ve demo modu
 
 ```bash

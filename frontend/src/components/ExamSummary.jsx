@@ -1,6 +1,6 @@
 // SINAV SONUÇ ÖZETİ: toplam doğru/yanlış/boş ve kazanım bazında tablo
 // Başlangıç sınavından sonra ve "Sonuçlarım" ekranında kullanılır.
-import { levelLabels, levelOf } from '../api/learningLogic.js'
+import { levelIcons, levelLabels, levelOf } from '../api/learningLogic.js'
 
 export default function ExamSummary({ summary, outcomes, thresholds }) {
   const byId = Object.fromEntries(outcomes.map((o) => [o.id, o]))
@@ -52,7 +52,7 @@ export default function ExamSummary({ summary, outcomes, thresholds }) {
                 <td>{r.wrong}</td>
                 <td>{r.blank}</td>
                 <td className={`cell level-${level}`}>
-                  %{r.score} · {levelLabels[level]}
+                  {levelIcons[level]} %{r.score} · {levelLabels[level]}
                 </td>
               </tr>
             )

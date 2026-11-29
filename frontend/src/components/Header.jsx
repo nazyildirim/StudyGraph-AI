@@ -1,13 +1,14 @@
 // Üst menü: kullanıcı rolüne göre farklı bağlantılar gösterir
 import { features } from '../api/api.js'
 
-export default function Header({ user, page, go, onLogout }) {
+export default function Header({ user, page, go, onLogout, theme, onToggleTheme }) {
   const studentLinks = [
     { id: 'home', label: 'Ana Sayfa' },
     { id: 'map', label: 'Öğrenme Haritam' },
     { id: 'study', label: 'Çalış & Asistan' },
     { id: 'notes', label: 'Ders Notları' },
     { id: 'results', label: 'Sonuçlarım' },
+    { id: 'mistakes', label: 'Yanlışlarım' },
     { id: 'courses', label: 'Dersler' },
   ]
   const linksByRole = {
@@ -19,15 +20,16 @@ export default function Header({ user, page, go, onLogout }) {
 
   return (
     <header className="topbar">
-      <div className="brand" onClick={() => go(links[0].id)}>
+      <button type="button" className="brand" onClick={() => go(links[0].id)} aria-label="StudyGraph AI, ana sayfa">
         <span className="logo" aria-hidden="true" /> StudyGraph AI
-      </div>
-      <nav>
+      </button>
+      <nav aria-label="Ana menü">
         {links.map((l) => (
           <button
             key={l.id}
             type="button"
             className={`navlink ${page === l.id ? 'active' : ''}`}
+            aria-current={page === l.id ? 'page' : undefined}
             onClick={() => go(l.id)}
           >
             {l.label}
@@ -40,6 +42,15 @@ export default function Header({ user, page, go, onLogout }) {
             Demo
           </span>
         )}
+        <button
+          type="button"
+          className="btn ghost small theme-toggle"
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Karanlık temaya geç'}
+          title={theme === 'dark' ? 'Açık tema' : 'Karanlık tema'}
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+        </button>
         <button
           type="button"
           className={`navlink user-link ${page === 'profile' ? 'active' : ''}`}

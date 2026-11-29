@@ -4,7 +4,7 @@
 // Renk: yeşil = yeterli, sarı = geliştirilmeli, kırmızı = eksik
 // Ek kütüphane kullanmadan SVG ile çizilir.
 // ------------------------------------------------------------
-import { levelOf, levelLabels } from '../api/learningLogic.js'
+import { levelIcons, levelOf, levelLabels } from '../api/learningLogic.js'
 
 const NODE_W = 170
 const NODE_H = 64
@@ -26,6 +26,7 @@ function computeDepths(outcomes) {
 }
 
 export default function LearningGraph({ outcomes, scores, thresholds, recommendedId, onSelect, selectedId }) {
+  const nameOf = Object.fromEntries(outcomes.map((o) => [o.id, o.name]))
   const depth = computeDepths(outcomes)
   const columns = {}
   outcomes.forEach((o) => {
@@ -54,7 +55,7 @@ export default function LearningGraph({ outcomes, scores, thresholds, recommende
 
   return (
     <div className="graph-wrap">
-      <svg viewBox={`0 0 ${width} ${height}`} className="graph" role="img" aria-label="Öğrenme haritası">
+      <svg viewBox={`0 0 ${width} ${height}`} className="graph" role="group" aria-label="Öğrenme haritası. Konular arasında Tab tuşuyla gezinebilir, Enter ile seçebilirsin.">
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
             <path d="M0,0 L10,5 L0,10 z" className="arrow-head" />
@@ -102,14 +103,26 @@ export default function LearningGraph({ outcomes, scores, thresholds, recommende
               className={`node level-${level} ${isRec ? 'recommended' : ''} ${isSel ? 'selected' : ''}`}
               onClick={() => onSelect && onSelect(o)}
               tabIndex={0}
-              onKeyDown={(e) => e.key === 'Enter' && onSelect && onSelect(o)}
+              role="button"
+              aria-pressed={isSel}
+              aria-label={`${o.name}: ${
+                scores[o.id] !== undefined ? `yüzde ${scores[o.id]}, ${levelLabels[level]}` : levelLabels.unknown
+              }${isRec ? ', önerilen konu' : ''}${
+                o.prerequisites.length ? `. Ön koşulları: ${o.prerequisites.map((p) => nameOf[p]).join(', ')}` : ''
+              }`}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && onSelect) {
+                  e.preventDefault()
+                  onSelect(o)
+                }
+              }}
             >
               <rect width={NODE_W} height={NODE_H} rx="12" />
               <text x={NODE_W / 2} y={26} textAnchor="middle" className="node-title">
                 {o.name}
               </text>
               <text x={NODE_W / 2} y={46} textAnchor="middle" className="node-score">
-                {scores[o.id] !== undefined ? `%${scores[o.id]} · ${levelLabels[level]}` : levelLabels.unknown}
+                {levelIcons[level]} {scores[o.id] !== undefined ? `%${scores[o.id]} · ${levelLabels[level]}` : levelLabels.unknown}
               </text>
             </g>
           )
@@ -117,10 +130,10 @@ export default function LearningGraph({ outcomes, scores, thresholds, recommende
       </svg>
 
       <div className="legend">
-        <span><i className="dot level-sufficient" /> Yeterli (≥ %{thresholds.sufficient})</span>
-        <span><i className="dot level-developing" /> Geliştirilmeli (≥ %{thresholds.developing})</span>
-        <span><i className="dot level-missing" /> Eksik</span>
-        <span><i className="dot recommended-dot" /> Önerilen konu</span>
+        <span><i className="dot level-sufficient" aria-hidden="true" /> ✓ Yeterli (≥ %{thresholds.sufficient})</span>
+        <span><i className="dot level-developing" aria-hidden="true" /> ! Geliştirilmeli (≥ %{thresholds.developing})</span>
+        <span><i className="dot level-missing" aria-hidden="true" /> ✗ Eksik</span>
+        <span><i className="dot recommended-dot" aria-hidden="true" /> Önerilen konu</span>
       </div>
     </div>
   )

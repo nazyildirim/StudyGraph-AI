@@ -1,14 +1,16 @@
 // PROFİL: ad soyad görüntüleme ve güncelleme (tüm roller)
 import { useEffect, useState } from 'react'
-import { getProfile, updateProfile } from '../api/api.js'
+import { getExamHistory, getLearningMap, getProfile, updateProfile } from '../api/api.js'
+import Badges from '../components/Badges.jsx'
 
 const roleLabels = { student: 'Öğrenci', instructor: 'Akademisyen', admin: 'Yönetici' }
 
-export default function ProfilePage({ onUpdated }) {
+export default function ProfilePage({ onUpdated, onShowTour, course }) {
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState({ firstName: '', lastName: '' })
   const [msg, setMsg] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [progress, setProgress] = useState(null) // rozetler için (sadece öğrenci)
 
   useEffect(() => {
     getProfile()
@@ -18,6 +20,13 @@ export default function ProfilePage({ onUpdated }) {
       })
       .catch((err) => setMsg({ ok: false, text: err.message }))
   }, [])
+
+  useEffect(() => {
+    if (profile?.role !== 'student' || !course) return
+    Promise.all([getLearningMap(course.id), getExamHistory(course.id)])
+      .then(([map, history]) => setProgress({ map, history }))
+      .catch(() => setProgress(null))
+  }, [profile?.role, course])
 
   async function save(e) {
     e.preventDefault()
@@ -67,6 +76,18 @@ export default function ProfilePage({ onUpdated }) {
           E-posta ve rol değiştirilemez. Rol değişikliği için sistem yöneticisine başvur.
         </p>
       </form>
+
+      {profile.role === 'student' && progress && <Badges map={progress.map} history={progress.history} />}
+
+      {profile.role === 'student' && onShowTour && (
+        <div className="card">
+          <h3>Uygulama rehberi</h3>
+          <p className="muted small">İlk girişte gördüğün 3 adımlık tanıtımı tekrar açabilirsin.</p>
+          <button type="button" className="btn" onClick={onShowTour}>
+            Rehberi tekrar göster
+          </button>
+        </div>
+      )}
     </div>
   )
 }

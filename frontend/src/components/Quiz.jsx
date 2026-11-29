@@ -19,7 +19,14 @@ export default function Quiz({ questions, onSubmit, submitting }) {
 
   return (
     <div className="quiz">
-      <div className="progress">
+      <div
+        className="progress"
+        role="progressbar"
+        aria-label="Cevaplanan soru"
+        aria-valuemin={0}
+        aria-valuemax={questions.length}
+        aria-valuenow={answeredCount}
+      >
         <div className="progress-bar" style={{ width: `${(answeredCount / questions.length) * 100}%` }} />
       </div>
       <p className="muted">
@@ -27,16 +34,18 @@ export default function Quiz({ questions, onSubmit, submitting }) {
       </p>
 
       <div className="card question">
-        <h3>{q.text}</h3>
-        <div className="options">
+        <h3 id={`q-${q.id}`}>{q.text}</h3>
+        <div className="options" role="group" aria-labelledby={`q-${q.id}`}>
           {q.options.map((opt, i) => (
             <button
               key={i}
               type="button"
               className={`option ${answers[q.id] === i ? 'chosen' : ''}`}
+              aria-pressed={answers[q.id] === i}
               onClick={() => choose(i)}
             >
-              <span className="option-letter">{'ABCD'[i]}</span> {opt}
+              <span className="option-letter" aria-hidden="true">{'ABCD'[i]}</span>
+              <span className="sr-only">{'ABCD'[i]} şıkkı: </span> {opt}
             </button>
           ))}
         </div>
@@ -67,7 +76,8 @@ export default function Quiz({ questions, onSubmit, submitting }) {
           <button
             key={qq.id}
             type="button"
-            aria-label={`Soru ${i + 1}`}
+            aria-label={`Soru ${i + 1}${answers[qq.id] !== undefined ? ', cevaplandı' : ', cevaplanmadı'}`}
+            aria-current={i === index ? 'step' : undefined}
             className={`qdot ${answers[qq.id] !== undefined ? 'done' : ''} ${i === index ? 'current' : ''}`}
             onClick={() => setIndex(i)}
           />

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { features, getRetest, getRetestOptions, submitRetest } from '../api/api.js'
 import { difficultyLabels, MAX_RETEST_QUESTIONS, parseQuestionCount, questionCountOptions } from '../api/learningLogic.js'
 import Quiz from '../components/Quiz.jsx'
+import { recordExam } from '../mistakesStore.js'
 
 const difficultyHints = {
   mixed: 'Kolay, orta ve zor sorular dengeli karışır. Önerilen seçenek.',
@@ -66,7 +67,9 @@ export default function RetestPage({ course, outcome, go, initialCount = null, o
     setSubmitting(true)
     setError('')
     try {
-      setResult(await submitRetest(course.id, outcome.id, answers, settings.difficulty, questions.attemptId))
+      const res = await submitRetest(course.id, outcome.id, answers, settings.difficulty, questions.attemptId)
+      recordExam(course.id, questions, answers, res, 'Tekrar sınavı')
+      setResult(res)
     } catch (err) {
       setError(err.message)
     } finally {

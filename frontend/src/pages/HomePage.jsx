@@ -2,7 +2,8 @@
 // Sıradaki konu, genel ilerleme, son sınav ve hızlı geçişler.
 import { useEffect, useState } from 'react'
 import { getExamHistory, getLearningMap, getRecommendation } from '../api/api.js'
-import { levelOf, levelLabels, studyPlan } from '../api/learningLogic.js'
+import { levelIcons, levelOf, levelLabels, studyPlan } from '../api/learningLogic.js'
+import Badges from '../components/Badges.jsx'
 import TopicActions from '../components/TopicActions.jsx'
 
 const dateText = (d) => new Date(d).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -105,7 +106,9 @@ export default function HomePage({ user, course, go, onStudy, actions }) {
                 <div className="plan-head">
                   <b>{p.outcome.name}</b>
                   <span className={`tag level-${levelOf(p.score ?? undefined, map.thresholds)}`}>
-                    {p.score === null ? 'Henüz ölçülmedi' : `%${p.score} · ${levelLabels[levelOf(p.score, map.thresholds)]}`}
+                    {p.score === null
+                      ? '? Henüz ölçülmedi'
+                      : `${levelIcons[levelOf(p.score, map.thresholds)]} %${p.score} · ${levelLabels[levelOf(p.score, map.thresholds)]}`}
                   </span>
                 </div>
                 <TopicActions
@@ -173,9 +176,14 @@ export default function HomePage({ user, course, go, onStudy, actions }) {
             <button type="button" className="btn" onClick={() => go('retest')}>
               Tekrar sınavı
             </button>
+            <button type="button" className="btn" onClick={() => go('mistakes')}>
+              Yanlışlarım
+            </button>
           </div>
         </div>
       </div>
+
+      {history.length > 0 && <Badges map={map} history={history} compact onMore={() => go('profile')} />}
     </div>
   )
 }

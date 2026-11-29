@@ -1,12 +1,16 @@
 // ÇALIŞMA EKRANI: yapay zekâ asistanı (kaynak gösterimli) + tekrar sınavına geçiş
 import { useEffect, useRef, useState } from 'react'
 import { askAssistant, features, getOutcomes, getRecommendation } from '../api/api.js'
+import { appendChat, chatKey, clearChat, getChat, isPending, setPending, subscribe } from '../chatStore.js'
 
 export default function StudyPage({ course, outcome, setOutcome, go, initialPrompt = '', onPromptUsed = () => {} }) {
   const [outcomes, setOutcomes] = useState([])
-  const [messages, setMessages] = useState([])
+  const key = chatKey(course.id, outcome?.id)
+  // Sohbet bu sayfada değil, oturum boyunca chatStore'da tutulur (sayfa değişince kaybolmaz)
+  const [, refresh] = useState(0)
+  const messages = getChat(key)
+  const loading = isPending(key)
   const [input, setInput] = useState(initialPrompt) // Ders Notları'ndan gelen hazır soru
-  const [loading, setLoading] = useState(false)
   const [mode, setMode] = useState('topic_explanation') // canlı modda cevap türü
   const endRef = useRef(null)
 
@@ -20,9 +24,11 @@ export default function StudyPage({ course, outcome, setOutcome, go, initialProm
     }
   }, [course.id, outcome, setOutcome])
 
+  useEffect(() => subscribe((k) => k === key && refresh((n) => n + 1)), [key])
+
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }, [messages.length, loading])
 
   // Hazır soru bir kez kullanılır
   useEffect(() => {
@@ -40,19 +46,17 @@ export default function StudyPage({ course, outcome, setOutcome, go, initialProm
   async function send(text) {
     const question = (text ?? input).trim()
     if (!question) return
+    const k = key // cevap gelene kadar konu değişse bile doğru sohbete yazılır
     setInput('')
-    setMessages((m) => [...m, { from: 'user', text: question }])
-    setLoading(true)
+    appendChat(k, { from: 'user', text: question })
+    setPending(k, true)
     try {
       const res = await askAssistant(course.id, question, outcome?.id, mode)
-      setMessages((m) => [
-        ...m,
-        { from: 'ai', text: res.answer, sources: res.sources, grounded: res.grounded, fallback: res.fallback },
-      ])
+      appendChat(k, { from: 'ai', text: res.answer, sources: res.sources, grounded: res.grounded, fallback: res.fallback })
     } catch (err) {
-      setMessages((m) => [...m, { from: 'ai', text: 'Bir hata oluştu: ' + err.message, sources: [] }])
+      appendChat(k, { from: 'ai', text: 'Bir hata oluştu: ' + err.message, sources: [] })
     } finally {
-      setLoading(false)
+      setPending(k, false)
     }
   }
 
@@ -67,7 +71,6 @@ export default function StudyPage({ course, outcome, setOutcome, go, initialProm
               value={outcome?.id || ''}
               onChange={(e) => {
                 setOutcome(outcomes.find((o) => o.id === e.target.value))
-                setMessages([])
               }}
             >
               <option value="" disabled>
@@ -101,7 +104,15 @@ export default function StudyPage({ course, outcome, setOutcome, go, initialProm
       )}
 
       <div className="card chat">
-        <div className="messages">
+        {messages.length > 0 && (
+          <div className="chat-tools">
+            <span className="muted small">Bu konudaki sohbetin, çıkış yapana kadar saklanır.</span>
+            <button type="button" className="btn small" disabled={loading} onClick={() => clearChat(key)}>
+              Sohbeti temizle
+            </button>
+          </div>
+        )}
+        <div className="messages" aria-live="polite">
           {messages.length === 0 && (
             <div className="empty-chat">
               <p className="muted">Ders notlarına dayanarak sorularını cevaplarım. Kullandığım kaynakları da gösteririm.</p>
@@ -161,7 +172,12 @@ export default function StudyPage({ course, outcome, setOutcome, go, initialProm
             send()
           }}
         >
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Sorunu yaz…" />
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Sorunu yaz…"
+            aria-label="Asistana sorunu yaz"
+          />
           <button type="submit" className="btn primary" disabled={loading}>
             Gönder
           </button>

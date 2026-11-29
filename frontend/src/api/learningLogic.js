@@ -22,6 +22,14 @@ export const levelLabels = {
   unknown: 'Ölçülmedi',
 }
 
+// Renk körlüğü için: seviye sadece renkle değil simgeyle de gösterilir
+export const levelIcons = {
+  sufficient: '✓',
+  developing: '!',
+  missing: '✗',
+  unknown: '?',
+}
+
 // Kazanım bazlı puanlama: aynı cevaplar her zaman aynı sonucu verir (deterministik)
 export function scoreByOutcome(questions, answers) {
   const totals = {}
@@ -236,4 +244,68 @@ export function progressChanges(outcomes, firstScores = {}, currentScores = {}) 
       const now = currentScores[o.id] ?? first
       return { outcome: o, first, now, diff: now - first }
     })
+}
+
+// ------------------------------------------------------------
+// YANLIŞLARIM: sınavda yanlış yapılan ya da boş bırakılan sorular.
+// Sonraki bir sınavda aynı soru doğru çözülürse listeden düşer.
+// correctness: { soruId: true/false } (sınav sisteminden gelir)
+// answerKey: { soruId: doğru şık } — sadece demo modda; canlı backend göndermez.
+// ------------------------------------------------------------
+export function updateMistakes(list, questions, answers, correctness, answerKey = {}, meta = {}) {
+  const byId = new Map(list.map((m) => [m.id, m]))
+  for (const q of questions) {
+    if (!(q.id in correctness)) continue // değerlendirilmeyen soru
+    if (correctness[q.id]) {
+      byId.delete(q.id)
+      continue
+    }
+    byId.set(q.id, {
+      id: q.id,
+      outcomeId: q.outcomeId,
+      text: q.text,
+      options: q.options,
+      chosen: answers[q.id] ?? null, // null → boş bırakıldı
+      correct: answerKey[q.id] ?? null,
+      date: meta.date || new Date().toISOString(),
+      exam: meta.exam || '',
+    })
+  }
+  return [...byId.values()]
+}
+
+// ------------------------------------------------------------
+// ROZETLER: sınav geçmişinden ve şimdiki puanlardan hesaplanır (backend gerekmez).
+// history: [{ date, type, scores, summary? }] eskiden yeniye
+// ------------------------------------------------------------
+export function earnedBadges(outcomes, history, scores, thresholds = defaultThresholds) {
+  const ok = (v) => levelOf(v, thresholds) === 'sufficient'
+  const first = history[0]?.scores || {}
+  const sufficient = outcomes.filter((o) => ok(scores[o.id])).length
+  const raised = outcomes.some((o) => !ok(first[o.id]) && ok(scores[o.id]))
+  const perfect = history.some((h) => h.summary && h.summary.total > 0 && h.summary.correct === h.summary.total)
+  const days = [...new Set(history.map((h) => localDay(h.date)))].sort()
+  let streak = days.length ? 1 : 0
+  for (let i = 1, run = 1; i < days.length; i++) {
+    run = dayDiff(days[i - 1], days[i]) === 1 ? run + 1 : 1
+    streak = Math.max(streak, run)
+  }
+  const all = [
+    { id: 'first-exam', icon: '🌱', title: 'İlk adım', text: 'Başlangıç sınavını tamamladın.', earned: history.length > 0 },
+    { id: 'first-topic', icon: '⭐', title: 'İlk konu', text: 'Eksik bir konuyu çalışıp yeterli seviyeye çıkardın.', earned: raised },
+    { id: 'perfect', icon: '🎯', title: 'Tam isabet', text: 'Bir sınavdaki bütün soruları doğru yaptın.', earned: perfect },
+    { id: 'streak3', icon: '🔥', title: '3 gün üst üste', text: 'Üç gün art arda sınav çözdün.', earned: streak >= 3 },
+    { id: 'half', icon: '🧭', title: 'Yarı yol', text: 'Konuların en az yarısı yeterli seviyede.', earned: outcomes.length > 0 && sufficient * 2 >= outcomes.length },
+    { id: 'all', icon: '🏆', title: 'Ders tamam', text: 'Bütün konular yeterli seviyede.', earned: outcomes.length > 0 && sufficient === outcomes.length },
+  ]
+  return { badges: all, streak }
+}
+
+function localDay(date) {
+  const d = new Date(date)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function dayDiff(a, b) {
+  return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000)
 }

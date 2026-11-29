@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { getInitialExam, getOutcomes, submitInitialExam } from '../api/api.js'
 import Quiz from '../components/Quiz.jsx'
 import ExamSummary from '../components/ExamSummary.jsx'
+import { recordExam } from '../mistakesStore.js'
 
 export default function ExamPage({ course, onFinished, go }) {
   const [questions, setQuestions] = useState(null)
@@ -23,6 +24,7 @@ export default function ExamPage({ course, onFinished, go }) {
     setSubmitting(true)
     try {
       const res = await submitInitialExam(course.id, answers, questions.attemptId)
+      recordExam(course.id, questions, answers, res, 'Başlangıç sınavı')
       if (res?.summary) setResult(res.summary)
       else onFinished()
     } catch (err) {

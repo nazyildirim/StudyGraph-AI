@@ -294,6 +294,15 @@ export async function getInitialExam(courseId) {
   return content(courseId).questions.filter((q) => q.kind === 'initial').map(hideAnswer)
 }
 
+// Yanlışlarım için soru bazında sonuç. Demo modda doğru cevaplar da döner
+// (sadece demo: canlı backend doğru cevabı öğrenciye göndermiyor).
+function feedback(questions, answers) {
+  return {
+    correctness: Object.fromEntries(questions.map((q) => [q.id, answers[q.id] === q.answer])),
+    answerKey: Object.fromEntries(questions.map((q) => [q.id, q.answer])),
+  }
+}
+
 export async function submitInitialExam(courseId, answers) {
   await wait()
   const questions = content(courseId).questions.filter((q) => q.kind === 'initial')
@@ -315,7 +324,7 @@ export async function submitInitialExam(courseId, answers) {
   )
   p.history.push({ id: newId('a'), date: new Date().toISOString(), type: 'Başlangıç sınavı', scores: { ...scores }, summary })
   saveStore()
-  return { scores, summary }
+  return { scores, summary, ...feedback(questions, answers) }
 }
 
 // ============================================================
@@ -462,7 +471,7 @@ export async function submitRetest(courseId, outcomeId, answers, difficulty = 'm
   // Karar kuralı 5 soru için tanımlı; farklı soru sayısında orana göre ölçeklenir
   let scaled = Math.round((correct / asked.length) * 5)
   if (capped && scaled >= 4) scaled = 3 // kolay sınavda tam başarı → "ek alıştırma" önerilir
-  return { correct, total: asked.length, oldScore, newScore, raw, capped, difficulty, decision: retestDecision(scaled) }
+  return { correct, total: asked.length, oldScore, newScore, raw, capped, difficulty, decision: retestDecision(scaled), ...feedback(asked, answers) }
 }
 
 // ============================================================
