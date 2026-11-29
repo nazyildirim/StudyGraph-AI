@@ -24,6 +24,9 @@ export default function MapPage({ course, go, onStudy }) {
     return (
       <div className="card empty">
         <p>{error}</p>
+        <button type="button" className="btn" onClick={() => go('courses')}>
+          Derslere dön
+        </button>
       </div>
     )
   }

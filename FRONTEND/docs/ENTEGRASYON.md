@@ -65,7 +65,7 @@ backend ekibinin eklemesi gerekir.
 
 **Arayüz:**
 ```
-cd FRONTEND
+cd frontend
 npm install
 npm run dev:canli
 ```
@@ -108,6 +108,4 @@ Demo modu ayrıca yeniden test edildi; önceki tüm akışlar aynen çalışıyo
    backend'in puanlama motoruna eklenmeli (Ayşenaz'ın ASSESSMENT_API_CONTRACT.md notu).
 2. **Ders/kazanım yönetimi ve sınıf raporu servisleri:** Arayüz ekranları hazır (demo modunda
    çalışıyor); backend'e eklenirse `liveApi.js` içindeki ilgili fonksiyonlar bağlanır.
-3. **Klasör adı:** main dalında `frontend/.gitkeep` var, arayüz `FRONTEND/` klasöründe. Windows'ta
-   ikisi aynı klasör sayılır ama Linux/Mac'te iki ayrı klasör olur; birleştirmeden önce tek ada
-   karar verilmeli.
+3. **Klasör adı:** Arayüz, main dalındaki yapıyla aynı olacak şekilde küçük harfli `frontend/` klasöründe.

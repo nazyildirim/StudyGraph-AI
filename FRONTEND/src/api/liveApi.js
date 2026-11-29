@@ -54,8 +54,12 @@ export class ApiError extends Error {
   }
 }
 
-function friendly(status, detail) {
-  if (typeof detail === 'string' && detail && status !== 500) return detail
+// Backend'in İngilizce "detail" metni ekrana çıkmaz; her durum kodu için Türkçe mesaj gösterilir.
+// Özel durumlar (sınav 409'ları, kayıt çakışması vb.) ilgili fonksiyonlarda err.detail'e bakılarak ayrıca eşlenir.
+const NOT_ENROLLED =
+  'Bu derse kayıtlı görünmüyorsun ya da ders bulunamadı. Derse kaydın için dersin akademisyenine başvurabilirsin.'
+
+function friendly(status) {
   return (
     {
       400: 'İstek geçersiz.',
@@ -106,8 +110,7 @@ async function call(path, { method = 'GET', body, form, timeout = 20000, auth = 
       currentUser = null
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('studygraph:unauthorized'))
     }
-    const msg = Array.isArray(detail) ? friendly(res.status) : friendly(res.status, detail)
-    throw new ApiError(res.status, msg, detail)
+    throw new ApiError(res.status, friendly(res.status), detail)
   }
   return data
 }
@@ -219,7 +222,13 @@ export async function addQuestion(courseId, form) {
 }
 
 export async function updateQuestion(courseId, questionId, form) {
-  const res = await call(`/courses/${courseId}/questions/${questionId}`, { method: 'PUT', body: questionBody(form) })
+  let res
+  try {
+    res = await call(`/courses/${courseId}/questions/${questionId}`, { method: 'PUT', body: questionBody(form) })
+  } catch (err) {
+    if (err.status === 409) throw new Error('Arşivlenmiş bir soru düzenlenemez.')
+    throw err
+  }
   return { questions: await getQuestions(courseId), versioned: res.was_versioned }
 }
 
@@ -322,6 +331,7 @@ const examMessages = [
   [/in-progress review exam already exists/i, 'Yarım kalmış başka bir tekrar sınavın var.'],
 ]
 function examError(err) {
+  if (err.status === 404) return new ApiError(404, NOT_ENROLLED, err.detail)
   if (err.status !== 409) return err
   const text = typeof err.detail === 'string' ? err.detail : ''
   const hit = examMessages.find(([re]) => re.test(text))
@@ -438,7 +448,21 @@ async function examHistory(courseId) {
   return rows
 }
 
+// Öğrenciye özel ders ekranlarında 404 = derse kayıtlı değil (backend ders izolasyonu)
+async function courseScoped(fn) {
+  try {
+    return await fn()
+  } catch (err) {
+    if (err.status === 404) throw new ApiError(404, NOT_ENROLLED, err.detail)
+    throw err
+  }
+}
+
 export async function getLearningMap(courseId) {
+  return courseScoped(() => learningMap(courseId))
+}
+
+async function learningMap(courseId) {
   const [outcomes, mastery, recs, history] = await Promise.all([
     getOutcomes(courseId),
     call(`/courses/${courseId}/mastery`),
@@ -462,6 +486,10 @@ export async function getLearningMap(courseId) {
 }
 
 export async function getRecommendation(courseId) {
+  return courseScoped(() => recommendation(courseId))
+}
+
+async function recommendation(courseId) {
   const [outcomes, recs] = await Promise.all([getOutcomes(courseId), call(`/courses/${courseId}/recommendations`)])
   const byId = Object.fromEntries(outcomes.map((o) => [o.id, o]))
   const ordered = [...recs.recommendations].sort((a, b) => a.priority_order - b.priority_order)
@@ -489,11 +517,11 @@ export async function checkBackendHealth() {
 
 // ---------- Yapay zekâ asistanı ----------
 export async function askAssistant(courseId, question, outcomeId, mode = 'topic_explanation') {
-  const res = await call(`/courses/${courseId}/assistant`, {
+  const res = await courseScoped(() => call(`/courses/${courseId}/assistant`, {
     method: 'POST',
     body: { question, mode, outcome_id: outcomeId ? String(outcomeId) : null },
     timeout: 90000, // yerel model ilk istekte ~30 sn sürebilir
-  })
+  }))
   return {
     answer: res.answer,
     sources: res.sources.map((s) => ({

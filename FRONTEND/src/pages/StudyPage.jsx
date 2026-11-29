@@ -112,11 +112,15 @@ export default function StudyPage({ course, outcome, setOutcome, go }) {
           {messages.map((m, i) => (
             <div key={i} className={`msg ${m.from}`}>
               <div className="bubble">
-                {m.grounded === false && (
-                  <div className="note small">Ders notlarında bu soruyla ilgili kaynak bulunamadı; cevap kaynaksız.</div>
-                )}
-                {m.fallback && (
-                  <div className="note small">Yapay zekâ modeli şu an kapalı; cevap ders notlarından doğrudan alındı.</div>
+                {/* Tek uyarı: kaynak yoksa sadece "kaynak bulunamadı"; kaynak varsa ve model kapalıysa "doğrudan alındı" */}
+                {m.grounded === false ? (
+                  <div className="note small">Ders notlarında bu soruyla ilgili kaynak bulunamadı; bu cevap ders notlarına dayanmıyor.</div>
+                ) : (
+                  m.fallback && (
+                    <div className="note small">
+                      Yapay zekâ modeli şu an kapalı; cevap ders notlarından doğrudan alındı.
+                    </div>
+                  )
                 )}
                 {m.text}
                 {m.sources && m.sources.length > 0 && (
