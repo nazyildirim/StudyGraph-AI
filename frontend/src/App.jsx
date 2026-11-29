@@ -28,6 +28,26 @@ import { applyTheme, initialTheme } from './theme.js'
 
 const DEFAULT_COURSE = { id: 1, code: 'BİM201', name: 'Algoritma Analizi' }
 
+// Girişten sonra açılan ilk sayfa (role göre)
+const firstPageOf = (u) => ({ instructor: 'instructor', admin: 'admin' })[u.role] || 'home'
+
+// Adres çubuğunda görünen Türkçe sayfa adları
+const pageSlugs = {
+  login: 'giris',
+  home: 'ana-sayfa',
+  map: 'harita',
+  study: 'calis',
+  notes: 'notlar',
+  results: 'sonuclarim',
+  mistakes: 'yanlislarim',
+  courses: 'dersler',
+  exam: 'baslangic-sinavi',
+  retest: 'tekrar-sinavi',
+  profile: 'profil',
+  instructor: 'akademisyen',
+  admin: 'yonetim',
+}
+
 export default function App() {
   const [user, setUser] = useState(null) // giriş yapan kullanıcı
   const [page, setPage] = useState('login') // gösterilen ekran
@@ -79,22 +99,70 @@ export default function App() {
       setUser(null)
       setOutcome(null)
       setPage('login')
+      window.history.replaceState({ page: 'login' }, '', '#giris')
       setNotice('Oturumun sona erdi, lütfen tekrar giriş yap.')
     }
     window.addEventListener('studygraph:unauthorized', onExpired)
     return () => window.removeEventListener('studygraph:unauthorized', onExpired)
   }, [])
 
-  function go(next) {
+  function go(next, { replace = false } = {}) {
     if (next === 'notes') setNotesTopic('')
+    showPage(next, { replace })
+  }
+
+  // TARAYICININ GERİ / İLERİ TUŞLARI
+  // Her sayfa değişimi tarayıcı geçmişine yazılır; böylece geri tuşu uygulamadan çıkmak yerine
+  // bir önceki ekrana döner. (Adres çubuğunda #harita gibi bir ek görünür.)
+  function showPage(next, { replace = false, notesTopic = '' } = {}) {
     setPage(next)
+    const state = { page: next, notesTopic }
+    const url = '#' + (pageSlugs[next] || next)
+    if (replace) window.history.replaceState(state, '', url)
+    else if (window.history.state?.page !== next || window.history.state?.notesTopic !== notesTopic) {
+      window.history.pushState(state, '', url)
+    }
     focusMain()
   }
+
+  // Açılışta: giriş ekranı geçmişin ilk kaydı olsun
+  useEffect(() => {
+    window.history.replaceState({ page: 'login' }, '', '#giris')
+  }, [])
+
+  useEffect(() => {
+    const onPop = (e) => {
+      const target = e.state?.page
+      if (!user) {
+        // Çıkış yapılmışsa geri tuşu eski sayfalara götürmez, giriş ekranında kalınır
+        window.history.replaceState({ page: 'login' }, '', '#giris')
+        setPage('login')
+        return
+      }
+      if (!target || target === 'login') {
+        // Girişten önceki kayda dönülmesin: oturum açıkken giriş ekranı gösterilmez
+        const first = firstPageOf(user)
+        window.history.pushState({ page: first, notesTopic: '' }, '', '#' + (pageSlugs[first] || first))
+        setPage(first)
+        return
+      }
+      setShowTour(false)
+      if (target === 'notes') setNotesTopic(e.state.notesTopic || '')
+      setPage(target)
+      focusMain()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [user])
 
   // Ekran okuyucu ve klavye kullanıcıları için: sayfa değişince odak yeni içeriğe geçer
   function focusMain() {
     window.scrollTo(0, 0)
-    requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => {
+      // Açık bir pencere (ör. ilk giriş rehberi) varsa odak onda kalır
+      if (document.querySelector('[aria-modal="true"]')) return
+      document.getElementById('main')?.focus({ preventScroll: true })
+    })
   }
 
   // Bir konuyu çalışmaya git (isteğe bağlı hazır soruyla)
@@ -108,8 +176,7 @@ export default function App() {
   const topicActions = {
     notes: (o) => {
       setNotesTopic(o.id)
-      setPage('notes') // go('notes') konu seçimini sıfırlar, burada sıfırlanmamalı
-      focusMain()
+      showPage('notes', { notesTopic: o.id }) // go('notes') konu seçimini sıfırlar, burada sıfırlanmamalı
     },
     ask: (o) => study(o),
     miniTest: (o) => {
@@ -128,7 +195,7 @@ export default function App() {
           setMistakeOwner(u.email || u.id || u.name)
           setUser(u)
           maybeShowTour(u)
-          go({ instructor: 'instructor', admin: 'admin' }[u.role] || 'home')
+          go(firstPageOf(u))
         }}
       />
     )
@@ -211,7 +278,7 @@ export default function App() {
           setShowTour(false)
           setUser(null)
           setOutcome(null)
-          go('login')
+          go('login', { replace: true })
         }}
       />
       <main className="container" id="main" tabIndex={-1}>

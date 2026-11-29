@@ -69,6 +69,7 @@ Konsolda hata çıkmadı.
 | E15 | Erişilebilirlik | Harita kutuları Tab ile gezilir, Enter/Boşluk ile seçilir; ekran okuyucu etiketi (ör. "İç İçe Döngüler: yüzde 0, Eksik, önerilen konu"); seviye simgeleri ✓ ! ✗; "İçeriğe geç" bağlantısı; sayfa değişince odak içeriğe geçer | Geçti |
 | E16 | Rozetler | Başlangıçta 1 rozet; mini testte tam puandan sonra "İlk konu" ve "Tam isabet" | Geçti |
 | E17 | Karanlık mod | Düğmeyle açılır, seçim saklanır, sayfa yenilenince korunur; giriş ekranı dahil tüm ekranlar okunaklı | Geçti |
+| E18 | Tarayıcının geri / ileri tuşları | Geri bir önceki ekrana döner, ileri tekrar ilerler; ana sayfada geri uygulamadan çıkarmaz; çıkış yaptıktan sonra geri giriş ekranında kalır | Geçti |
 
 ## 2b. Canlı mod (backend sözleşmesi) testleri
 
