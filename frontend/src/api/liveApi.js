@@ -71,7 +71,9 @@ function friendly(status) {
       415: 'Sadece PDF ve TXT dosyaları yüklenebilir.',
       422: 'Girilen bilgilerde hata var.',
       429: 'Çok fazla deneme yapıldı, biraz bekleyip tekrar dene.',
+      502: 'Backend sunucusuna ulaşılamıyor. Backend çalışıyor mu? (Backend olmadan denemek için: npm run dev)',
       503: 'Servis şu an meşgul ya da kapalı, biraz sonra tekrar dene.',
+      504: 'Backend sunucusu cevap vermiyor. Backend çalışıyor mu? (Backend olmadan denemek için: npm run dev)',
     }[status] || `Sunucu hatası (${status}).`
   )
 }
