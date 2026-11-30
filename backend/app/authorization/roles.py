@@ -11,3 +11,8 @@ class Role(StrEnum):
     STUDENT = "student"
     INSTRUCTOR = "instructor"
     ADMIN = "admin"
+
+
+PUBLIC_REGISTRATION_ROLES: frozenset[Role] = frozenset(
+    {Role.STUDENT, Role.INSTRUCTOR}
+)

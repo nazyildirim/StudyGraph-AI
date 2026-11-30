@@ -16,13 +16,18 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.api.dependencies.auth import get_auth_service
 from app.api.routing import SanitizedValidationRoute
+from app.authorization.roles import Role
 from app.core.security.email import InvalidEmailError
 from app.core.security.passwords import PasswordPolicyError
 from app.core.security.rate_limit import RateLimitExceededError
 from app.repositories.user_repository import EmailAlreadyRegisteredError
 from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.user import UserResponse
-from app.services.auth_service import AuthService, InvalidCredentialsError
+from app.services.auth_service import (
+    AuthService,
+    DisallowedRegistrationRoleError,
+    InvalidCredentialsError,
+)
 
 router = APIRouter(
     prefix="/auth",
@@ -40,15 +45,20 @@ def register_user(
     payload: RegisterRequest,
     auth_service: AuthService = Depends(get_auth_service),
 ) -> UserResponse:
-    """Register a new student account."""
+    """Register a new student or instructor account."""
     try:
         user = auth_service.register(
             email=payload.email,
             password=payload.password.get_secret_value(),
             first_name=payload.first_name,
             last_name=payload.last_name,
+            role=Role(payload.role),
         )
-    except (InvalidEmailError, PasswordPolicyError) as error:
+    except (
+        InvalidEmailError,
+        PasswordPolicyError,
+        DisallowedRegistrationRoleError,
+    ) as error:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(error),

@@ -69,7 +69,21 @@
 
 ---
 
+## R8. Açık Kayıt Üzerinden Akademisyen (`instructor`) Rolünün Öz-Seçimi
+
+- **Mevcut Durum:** `POST /api/v1/auth/register` herkese açık kayıt sırasında kullanıcının `student` veya `instructor` rolünü kendisinin seçmesine izin verir (`role` gönderilmezse varsayılan `student`). `admin` rolü şema ve servis katmanında kesinlikle engellenmiştir; admin hesapları yalnızca `app.cli.create_admin` CLI'ı veya mevcut bir admin üzerinden oluşturulabilir/atanabilir.
+- **Akademik Prototip Kapsam Kararı:** Kullanıcının akademisyen rolünü doğrulamasız şekilde seçebilmesi, akademik prototip ve sunum kapsamında **bilinçli olarak kabul edilen bir güvenlik kısıtlamasıdır**. Bu aşamada akademisyen kayıt kodu, yönetici onayı, e-posta doğrulaması veya üniversite bilgi sistemi entegrasyonu geliştirilmemiştir.
+- **Olası Etki:** Herhangi bir kişi doğrulama olmadan `instructor` rolüyle hesap oluşturabilir ve akademisyen yetkisi gerektiren ders/materyal/soru bankası endpoint'lerine erişebilir. Buna karşılık yönetici endpoint'lerine (`/api/v1/admin/users`) erişemez ve mevcut RBAC ile kaynak sahipliği kontrolleri korunur.
+- **Önerilen Çözüm (uygulanmadı — üretim ortamı için zorunlu):** Production ortamına geçmeden önce akademisyen kimliğinin doğrulanması şarttır. Bu risk aşağıdaki yöntemlerden biri veya birkaçı ile giderilmelidir:
+  - Üniversite bilgi sistemi / kurumsal SSO (LDAP, SAML, OIDC) entegrasyonu ile rolün kurumsal kaynaktan alınması,
+  - Süreli ve tek kullanımlık akademisyen davet kodu (invitation token) mekanizması,
+  - Kayıt sonrası hesapların `student` veya `pending_instructor` durumunda bekletilip yönetici onayı ile `instructor` rolüne yükseltilmesi.
+
+---
+
 ## Üretim Ortamına Geçmeden Önce Gerekli İyileştirmeler (Henüz Uygulanmadı)
+
+- [ ] **Akademisyen kimlik doğrulaması (R8):** Açık kayıt üzerinden doğrulamasız `instructor` seçiminin kaldırılması; üniversite bilgi sistemi entegrasyonu, davet kodu veya yönetici onayı eklenmesi.
 
 - [ ] **HTTPS / TLS zorunluluğu** ve HSTS başlıkları (JWT'lerin düz metin HTTP üzerinden taşınmaması).
 - [x] **`backend/app/main.py` router entegrasyonu** tamamlandı (Aşama 11).
