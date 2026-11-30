@@ -70,6 +70,7 @@ Konsolda hata çıkmadı.
 | E16 | Rozetler | Başlangıçta 1 rozet; mini testte tam puandan sonra "İlk konu" ve "Tam isabet" | Geçti |
 | E17 | Karanlık mod | Düğmeyle açılır, seçim saklanır, sayfa yenilenince korunur; giriş ekranı dahil tüm ekranlar okunaklı | Geçti |
 | E18 | Tarayıcının geri / ileri tuşları | Geri bir önceki ekrana döner, ileri tekrar ilerler; ana sayfada geri uygulamadan çıkarmaz; çıkış yaptıktan sonra geri giriş ekranında kalır | Geçti |
+| E19 | Giriş türü seçimi | Önce Öğrenci / Akademisyen / Yönetici girişi seçilir; kayıt sadece öğrencide; canlıda öğrenci hesabı akademisyen girişinden, yönetici hesabı öğrenci girişinden giremez ve doğru girişe geçiş düğmesi çıkar | Geçti |
 
 ## 2b. Canlı mod (backend sözleşmesi) testleri
 

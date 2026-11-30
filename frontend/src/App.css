@@ -322,3 +322,21 @@ main:focus { outline: none; }
 .badge-list li.locked .b-icon { filter: grayscale(1); }
 .b-icon { font-size: 1.4rem; line-height: 1; }
 .b-text { display: block; }
+
+/* ---------- Giriş türü seçimi ---------- */
+.login-card { max-width: 440px; }
+.entry-list { display: grid; gap: 10px; margin-top: 18px; text-align: left; }
+.entry-title { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.9rem; margin-bottom: 4px; }
+.entry-title::before, .entry-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.entry { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s, background .15s; }
+.entry:hover { border-color: var(--primary); background: var(--primary-soft); }
+.entry-body { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.entry-arrow { font-size: 1.5rem; line-height: 1; color: var(--muted); }
+.entry-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--primary-soft); flex: none; }
+.entry-icon svg { width: 24px; height: 24px; fill: none; stroke: var(--primary-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.entry-icon.small { width: 30px; height: 30px; border-radius: 8px; margin-right: 8px; vertical-align: middle; }
+.entry-icon.small svg { width: 18px; height: 18px; }
+.entry-head { margin: 14px 0 4px; }
+.entry-head h2 { display: flex; align-items: center; margin-top: 8px; }
+.error .btn { margin-top: 6px; }
+form > .error { margin: 0 0 12px; }
