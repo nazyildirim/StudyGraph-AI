@@ -100,6 +100,12 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = Field(default=512, ge=64, le=4096)
     llm_temperature: float = Field(default=0.2, ge=0.0, le=1.0)
     llm_extractive_fallback_enabled: bool = Field(default=True)
+    # How long Ollama keeps the model in RAM after a request (Ollama duration
+    # string such as "30m", "1h", or "-1"). Avoids cold reloads between
+    # student questions; Ollama's own default is only 5 minutes.
+    ollama_keep_alive: str = Field(
+        default="30m", min_length=1, max_length=16, pattern=r"^-?\d+(\.\d+)?[smh]?$"
+    )
 
     embedding_model_dir: str = Field(
         default="models/multilingual-e5-small", min_length=1

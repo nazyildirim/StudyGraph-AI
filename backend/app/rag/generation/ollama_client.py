@@ -39,6 +39,7 @@ class OllamaLLMClient:
         base_url: str = "http://127.0.0.1:11434",
         model_name: str = "qwen3:4b",
         timeout_seconds: float = 60.0,
+        keep_alive: str | None = "30m",
         http_client: httpx.Client | None = None,
     ) -> None:
         parsed = urlparse(base_url.strip())
@@ -57,6 +58,7 @@ class OllamaLLMClient:
         self._base_url = base_url.strip().rstrip("/")
         self._model_name = model_name.strip()
         self._timeout = timeout_seconds
+        self._keep_alive = keep_alive.strip() if keep_alive and keep_alive.strip() else None
         self._injected_client = http_client
 
     @property
@@ -79,6 +81,9 @@ class OllamaLLMClient:
                 {"role": "user", "content": request.user_prompt},
             ],
         }
+        if self._keep_alive is not None:
+            # Keep the model resident between questions (avoids cold reloads).
+            payload["keep_alive"] = self._keep_alive
 
         try:
             if self._injected_client is not None:
@@ -141,6 +146,7 @@ def parse_structured_llm_json(raw_content: str, *, model_name: str) -> LLMRespon
     clean_answer = _THINK_TAG_RE.sub("", answer).strip()
     if not clean_answer:
         raise LLMInvalidResponseError("Answer is empty after stripping thinking tags.")
+    clean_answer = _close_unbalanced_code_fence(clean_answer)
 
     return LLMResponse(
         sufficient_context=sufficient,
@@ -149,3 +155,14 @@ def parse_structured_llm_json(raw_content: str, *, model_name: str) -> LLMRespon
         model_name=model_name,
         is_fallback=False,
     )
+
+
+def _close_unbalanced_code_fence(answer: str) -> str:
+    """Append a closing ``` when the model forgot to close its last code block.
+
+    Small local models occasionally end the answer inside a fenced block; an
+    unclosed fence makes Markdown renderers swallow the rest of the UI text.
+    """
+    if answer.count("```") % 2 == 1:
+        return f"{answer.rstrip()}\n```"
+    return answer
