@@ -15,6 +15,7 @@ import {
   progressChanges,
   updateMistakes,
   earnedBadges,
+  retestBlockReason,
   retestDecision,
   retestScore,
   pickQuestions,
@@ -195,4 +196,16 @@ test('rozetler: ilk sınav, ilk konu, tam isabet ve 3 gün seri', () => {
   assert.deepEqual(got, { 'first-exam': true, 'first-topic': true, perfect: true, streak3: true, half: true, all: true })
   const none = earnedBadges(o, [], {})
   assert.ok(none.badges.every((b) => !b.earned))
+})
+
+test('mini test: backend durumu varsa ona uyulur, yoksa puanlardan aynı kural', () => {
+  const o = { id: 'k3', prerequisites: ['k1'] }
+  assert.equal(retestBlockReason(o, {}, undefined, { k3: { status: 'review' } }), '')
+  assert.match(retestBlockReason(o, { k3: 20, k1: 90 }, undefined, { k3: { status: 'study' } }), /ölçülmedi/)
+  assert.match(retestBlockReason(o, {}, undefined, { k3: { status: 'blocked' } }), /ön koşul/)
+  assert.match(retestBlockReason(o, {}, undefined, { k3: { status: 'completed' } }), /tamam/)
+  assert.equal(retestBlockReason(o, { k1: 90, k3: 30 }), '')
+  assert.match(retestBlockReason(o, { k1: 90 }), /ölçülmedi/)
+  assert.match(retestBlockReason(o, { k1: 50, k3: 30 }), /ön koşul/)
+  assert.match(retestBlockReason(o, { k1: 90, k3: 80 }), /tamam/)
 })

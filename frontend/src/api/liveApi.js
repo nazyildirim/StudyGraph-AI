@@ -412,7 +412,7 @@ export async function getRetest(courseId, outcomeId, { difficulty = 'mixed', cou
     // Farklı ayarlarla yarım kalmış tekrar sınavı varsa onu bulup kaldığı yerden aç
     if (err.status === 409 && /in-progress review exam already exists/i.test(String(err.detail))) {
       const history = await call(`/courses/${courseId}/exams/history?limit=50`)
-      const open = history.find((h) => h.assessment_type === 'retest' && h.status === 'in_progress')
+      const open = history.find((h) => isRetestType(h.assessment_type) && h.status === 'in_progress')
       if (open) {
         const exam = rememberAttempt(await call(`/courses/${courseId}/exams/attempts/${open.attempt_id}`))
         exam.resumed = true
@@ -470,7 +470,9 @@ function perOutcome(results) {
   return Object.fromEntries(Object.entries(acc).map(([k, [c, t]]) => [k, Math.round((c / t) * 100)]))
 }
 
-const typeLabel = { diagnostic: 'Başlangıç sınavı', retest: 'Tekrar sınavı' }
+// Backend tekrar sınavını "review" türüyle kaydeder (DATABASE_DESIGN: diagnostic / practice / review / final)
+const typeLabel = { diagnostic: 'Başlangıç sınavı', review: 'Tekrar sınavı', retest: 'Tekrar sınavı', practice: 'Alıştırma', final: 'Final sınavı' }
+const isRetestType = (t) => t === 'review' || t === 'retest'
 
 async function examHistory(courseId) {
   const items = await call(`/courses/${courseId}/exams/history?limit=50`)
@@ -484,7 +486,7 @@ async function examHistory(courseId) {
       id: String(h.attempt_id),
       date: h.completed_at || h.started_at,
       type: typeLabel[h.assessment_type] || h.title,
-      outcomeId: h.assessment_type === 'retest' && ids.length === 1 ? ids[0] : undefined,
+      outcomeId: isRetestType(h.assessment_type) && ids.length === 1 ? ids[0] : undefined,
       questionCount: r.total_questions,
       scores,
       summary: summaryOf(r.results),

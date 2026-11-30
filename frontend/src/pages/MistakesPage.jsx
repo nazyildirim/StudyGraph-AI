@@ -2,7 +2,8 @@
 // Her konu için: asistana sor, video izle, mini test çöz.
 // Bir soru sonraki sınavda doğru çözülünce listeden kendiliğinden düşer.
 import { useEffect, useState } from 'react'
-import { getOutcomes } from '../api/api.js'
+import { getLearningMap, getOutcomes } from '../api/api.js'
+import { retestBlockReason } from '../api/learningLogic.js'
 import { videoSearchUrl } from '../components/TopicActions.jsx'
 import { getMistakes, removeMistake } from '../mistakesStore.js'
 
@@ -12,9 +13,11 @@ export default function MistakesPage({ course, actions, onAsk, go }) {
   const [outcomes, setOutcomes] = useState(null) // konular yüklenene kadar liste gösterilmez
   const [list, setList] = useState(() => getMistakes(course.id))
   const [reveal, setReveal] = useState({}) // demo: doğru cevabı gösterilen sorular
+  const [map, setMap] = useState(null) // mini test hangi konularda açılabilir
 
   useEffect(() => {
     getOutcomes(course.id).then(setOutcomes).catch(() => setOutcomes([]))
+    getLearningMap(course.id).then(setMap).catch(() => setMap(null))
     setList(getMistakes(course.id))
   }, [course.id])
 
@@ -66,9 +69,20 @@ export default function MistakesPage({ course, actions, onAsk, go }) {
               <a className="btn small" href={videoSearchUrl(outcome, course)} target="_blank" rel="noopener noreferrer">
                 Video izle ↗
               </a>
-              <button type="button" className="btn small primary" onClick={() => actions.miniTest(outcome)}>
-                Bu konudan mini test çöz
-              </button>
+              {(() => {
+                const hint = map ? retestBlockReason(outcome, map.scores, map.thresholds, map.statuses) : ''
+                return (
+                  <button
+                    type="button"
+                    className="btn small primary"
+                    disabled={!map || Boolean(hint) || !outcome.prerequisites}
+                    title={hint || '5 soruluk kısa bir tekrar sınavı'}
+                    onClick={() => actions.miniTest(outcome)}
+                  >
+                    {hint === 'Bu konu zaten tamam.' ? 'Konu tamamlandı ✓' : 'Bu konudan mini test çöz'}
+                  </button>
+                )
+              })()}
             </div>
           </div>
 

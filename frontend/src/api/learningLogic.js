@@ -309,3 +309,25 @@ function localDay(date) {
 function dayDiff(a, b) {
   return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000)
 }
+
+// ------------------------------------------------------------
+// MİNİ TEST / TEKRAR SINAVI AÇILABİLİR Mİ?
+// Backend kuralı: sadece "review" durumundaki konular (ölçülmüş, eşiğin altında,
+// ön koşulları tamam) için tekrar sınavı açılır. Backend durumu varsa ona uyulur;
+// yoksa (demo) aynı kural puanlardan hesaplanır. Boş metin = açılabilir.
+// ------------------------------------------------------------
+export function retestBlockReason(outcome, scores = {}, thresholds = defaultThresholds, statuses = null) {
+  const status = statuses?.[outcome.id]?.status
+  if (status) {
+    if (status === 'review') return ''
+    if (status === 'completed') return 'Bu konu zaten tamam.'
+    if (status === 'blocked') return 'Önce ön koşul konularını tamamla.'
+    return 'Bu konu henüz ölçülmedi; mini test, ölçülmüş ve eksik konularda açılır.'
+  }
+  if (levelOf(scores[outcome.id], thresholds) === 'sufficient') return 'Bu konu zaten tamam.'
+  if (!outcome.prerequisites.every((p) => levelOf(scores[p], thresholds) === 'sufficient')) {
+    return 'Önce ön koşul konularını tamamla.'
+  }
+  if (scores[outcome.id] === undefined) return 'Bu konu henüz ölçülmedi; mini test, ölçülmüş ve eksik konularda açılır.'
+  return ''
+}

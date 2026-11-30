@@ -1,6 +1,6 @@
 // Bir konu için çalışma seçenekleri: notu oku, video izle, asistana sor, mini test çöz.
 // Haritada bir konuya tıklanınca ve ana sayfadaki çalışma planında kullanılır.
-import { levelOf } from '../api/learningLogic.js'
+import { retestBlockReason } from '../api/learningLogic.js'
 
 // Video önerisi için hazır bir video listesi backend'de yok; konu adıyla
 // YouTube araması açılır. Böylece öğrenciye uydurma bir video gösterilmez.
@@ -9,13 +9,9 @@ export function videoSearchUrl(outcome, course) {
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`
 }
 
-export default function TopicActions({ outcome, course, scores, thresholds, prerequisitesOk = true, actions }) {
-  const done = levelOf(scores?.[outcome.id], thresholds) === 'sufficient'
-  const testHint = done
-    ? 'Bu konu zaten tamam.'
-    : !prerequisitesOk
-      ? 'Önce ön koşul konularını tamamla.'
-      : ''
+export default function TopicActions({ outcome, course, scores, thresholds, statuses, actions }) {
+  // Mini test sadece backend'in izin verdiği konularda açık (ölçülmüş, eksik, ön koşulları tamam)
+  const testHint = retestBlockReason(outcome, scores, thresholds, statuses)
 
   return (
     <div className="topic-actions">

@@ -116,9 +116,7 @@ export default function MapPage({ course, go, onStudy, actions }) {
             course={course}
             scores={map.scores}
             thresholds={map.thresholds}
-            prerequisitesOk={selected.prerequisites.every(
-              (p) => levelOf(map.scores[p], map.thresholds) === 'sufficient',
-            )}
+            statuses={map.statuses}
             actions={actions}
           />
         </div>

@@ -116,6 +116,7 @@ export default function HomePage({ user, course, go, onStudy, actions }) {
                   course={course}
                   scores={map.scores}
                   thresholds={map.thresholds}
+                  statuses={map.statuses}
                   actions={actions}
                 />
               </li>

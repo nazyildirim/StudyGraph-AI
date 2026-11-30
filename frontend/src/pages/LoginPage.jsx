@@ -13,6 +13,7 @@ export default function LoginPage({ onLogin, notice }) {
   const [role, setRole] = useState('student')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [forgot, setForgot] = useState(false) // "Şifremi unuttum" bilgisi açık mı
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -89,6 +90,21 @@ export default function LoginPage({ onLogin, notice }) {
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
             />
           </label>
+
+          {mode === 'login' && (
+            <div className="forgot">
+              <button type="button" className="linklike small" onClick={() => setForgot(!forgot)}>
+                Şifremi unuttum
+              </button>
+              {forgot && (
+                <p className="note small">
+                  {features.mode === 'demo'
+                    ? 'Demo modunda şifre kontrol edilmez; herhangi bir şifreyle giriş yapabilirsin.'
+                    : 'Şifreni sıfırlamak için sistem yöneticisine başvur. Yönetici hesabını kontrol edip sana yardımcı olacak.'}
+                </p>
+              )}
+            </div>
+          )}
 
           {error && <p className="error">{error}</p>}
 
