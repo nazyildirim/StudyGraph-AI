@@ -340,3 +340,4 @@ main:focus { outline: none; }
 .entry-head h2 { display: flex; align-items: center; margin-top: 8px; }
 .error .btn { margin-top: 6px; }
 form > .error { margin: 0 0 12px; }
+.section-title { margin: 22px 0 4px; font-size: 1.05rem; }

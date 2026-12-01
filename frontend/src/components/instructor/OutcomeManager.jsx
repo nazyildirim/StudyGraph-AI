@@ -97,7 +97,7 @@ export default function OutcomeManager({ course, onChanged }) {
                     Ön koşul: {o.prerequisites.length ? o.prerequisites.map((p) => byId[p]?.name).join(', ') : 'yok'}
                   </div>
                 </div>
-                {features.manageOutcomes && (
+                {features.deleteOutcome && (
                 <button
                   type="button"
                   className="btn small ghost danger"

@@ -28,13 +28,16 @@ export const features = {
   mode: 'live',
   roleSelect: false,
   register: true,
-  manageCourses: false, // backend'de ders oluşturma servisi yok
-  manageOutcomes: false, // backend'de kazanım ekleme servisi yok (sadece okuma)
+  manageCourses: true, // POST /courses
+  deleteCourse: false, // backend'de ders silme yok
+  manageOutcomes: true, // POST /courses/{id}/outcomes ve /prerequisites
+  deleteOutcome: false, // backend'de kazanım silme yok
+  enroll: true, // öğrenci derse kendisi kaydolur
   questionKinds: false, // backend aynı soru havuzunu iki sınavda da kullanır
   editQuestion: true,
   materialText: true,
   materialUpload: true,
-  classReport: false, // backend'de sınıf raporu servisi yok
+  classReport: true, // GET /courses/{id}/report
   editThresholds: false, // eşik backend ayarı (70)
   addUser: false, // kullanıcılar kendileri kayıt olur
   retestPoolCounts: false, // öğrenci soru havuzunu göremez
@@ -123,6 +126,7 @@ async function call(path, options = {}) {
 async function request(path, { method = 'GET', body, form, timeout = 20000, auth = true } = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
+  const sentToken = auth ? token : null // istek hangi oturumla gönderildi
   let res
   try {
     res = await fetch(API + path, {
@@ -130,7 +134,7 @@ async function request(path, { method = 'GET', body, form, timeout = 20000, auth
       signal: controller.signal,
       headers: {
         ...(form ? {} : { 'Content-Type': 'application/json' }), // FormData'da tarayıcı kendisi ekler
-        ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(sentToken ? { Authorization: `Bearer ${sentToken}` } : {}),
       },
       body: form || (body !== undefined ? JSON.stringify(body) : undefined),
     })
@@ -149,7 +153,9 @@ async function request(path, { method = 'GET', body, form, timeout = 20000, auth
   }
   if (!res.ok) {
     const detail = data?.detail
-    if (res.status === 401 && auth && token) {
+    // Sadece şu anki oturumla gönderilmiş istek 401 alırsa oturum kapanır
+    // (girişten önce gönderilip geç dönen bir istek yeni oturumu kapatmasın)
+    if (res.status === 401 && sentToken && sentToken === token) {
       token = null
       currentUser = null
       if (typeof window !== 'undefined') window.dispatchEvent(new Event('studygraph:unauthorized'))
@@ -229,15 +235,84 @@ export function logout() {
   resetEnrollmentCache()
 }
 
-// ---------- Dersler ----------
-export async function getCourses() {
-  return configuredCourses().map((c) => ({ ...c, active: true, outcomeCount: null, questionCount: null, materialCount: null }))
+// ---------- Dersler, derse kayıt, kazanım ve ön koşul (1. kişi, 1 Aralık) ----------
+// Backend adresleri ve gönderilen alan adları tek yerde. Backend kodu repoya gelince
+// buradaki alan adları kodla karşılaştırılıp doğrulanacak.
+const COURSE_API = {
+  list: '/courses', // GET: dersler
+  create: '/courses', // POST: { code, title, description }
+  mine: '/courses/mine', // GET: öğrencinin kayıtlı dersleri
+  enroll: (id) => `/courses/${id}/enroll`, // POST
+  outcomes: (id) => `/courses/${id}/outcomes`, // POST: { code, title, description }
+  prerequisites: (id) => `/courses/${id}/prerequisites`, // POST: { prerequisite_outcome_id, dependent_outcome_id }
+  report: (id) => `/courses/${id}/report`, // GET: sınıf raporu
 }
+
 const notAvailable = (what) => async () => {
   throw new Error(`Backend'de ${what} servisi henüz yok.`)
 }
-export const createCourse = notAvailable('ders oluşturma')
+
+const toCourse = (c) => ({
+  id: Number(c.id ?? c.course_id),
+  code: c.code || '',
+  name: c.title ?? c.name ?? '',
+  description: c.description || '',
+  active: c.is_active !== false,
+  outcomeCount: c.outcome_count ?? null,
+  questionCount: c.question_count ?? null,
+  materialCount: c.material_count ?? null,
+})
+
+// Öğrenciye dersler "kayıtlı / kayıtlı değil" bilgisiyle döner
+export async function getCourses() {
+  let list
+  try {
+    list = (await call(COURSE_API.list)).map(toCourse)
+  } catch (err) {
+    // Giriş yapılmadıysa ya da eski backend'de ders servisi yoksa ayar dosyasındaki ders kullanılır
+    if ([401, 404, 405].includes(err.status)) {
+      return configuredCourses().map((c) => ({ ...c, active: true, enrolled: true, outcomeCount: null, questionCount: null, materialCount: null }))
+    }
+    throw err
+  }
+  if (currentUser?.role !== 'student') return list
+  const mine = await call(COURSE_API.mine).catch(() => [])
+  const ids = new Set(mine.map((c) => Number(c.id ?? c.course_id)))
+  return list.map((c) => ({ ...c, enrolled: ids.has(c.id) }))
+}
+
+export async function createCourse({ code, name, description = '' }) {
+  if (!code?.trim() || !name?.trim()) throw new Error('Ders kodu ve adı zorunlu.')
+  try {
+    return toCourse(
+      await call(COURSE_API.create, {
+        method: 'POST',
+        body: { code: code.trim(), title: name.trim(), description: description.trim() || null },
+      }),
+    )
+  } catch (err) {
+    if (err.status === 409) throw new Error('Bu ders kodu zaten var.')
+    if (err.status === 403) throw new Error('Ders oluşturmak için akademisyen ya da yönetici olmalısın.')
+    if (err.status === 422) throw new Error('Ders bilgilerini kontrol et (kod en fazla 50, ad en fazla 200 karakter).')
+    throw err
+  }
+}
 export const deleteCourse = notAvailable('ders silme')
+
+// Öğrenci derse kaydolur
+export async function enrollCourse(courseId) {
+  try {
+    await call(COURSE_API.enroll(courseId), { method: 'POST' })
+  } catch (err) {
+    if (err.status !== 409) {
+      // 409 = zaten kayıtlı; sorun değil
+      if (err.status === 403) throw new Error('Derse sadece öğrenciler kaydolabilir.')
+      if (err.status === 404) throw new Error('Ders bulunamadı ya da kayda kapalı.')
+      throw err
+    }
+  }
+  resetEnrollmentCache(courseId) // artık kayıtlı: engellenen istekler yeniden açılır
+}
 
 // ---------- Kazanımlar ----------
 const toOutcome = (o) => ({
@@ -251,9 +326,51 @@ export async function getOutcomes(courseId) {
   const list = await call(`/courses/${courseId}/outcomes`)
   return list.sort((a, b) => a.order_index - b.order_index).map(toOutcome)
 }
-export const addOutcome = notAvailable('kazanım ekleme')
+
+// Kazanım ekler; seçilen ön koşulları da bağlar. Güncel kazanım listesini döner.
+export async function addOutcome(courseId, name, prerequisites = []) {
+  if (!name?.trim()) throw new Error('Kazanım adı boş olamaz.')
+  const current = await getOutcomes(courseId)
+  if (current.some((o) => o.name.toLocaleLowerCase('tr') === name.trim().toLocaleLowerCase('tr'))) {
+    throw new Error('Bu kazanım zaten var.')
+  }
+  // Kod zorunlu: K1, K2… sırayla verilir
+  const used = new Set(current.map((o) => o.code))
+  let n = current.length + 1
+  while (used.has(`K${n}`)) n++
+  let created
+  try {
+    created = await call(COURSE_API.outcomes(courseId), {
+      method: 'POST',
+      body: { code: `K${n}`, title: name.trim(), description: null },
+    })
+  } catch (err) {
+    if (err.status === 409) throw new Error('Bu kazanım zaten var.')
+    if (err.status === 403) throw new Error('Bu derse kazanım eklemek için dersin akademisyeni olmalısın.')
+    if (err.status === 422) throw new Error('Kazanım bilgilerini kontrol et.')
+    throw err
+  }
+  for (const p of prerequisites) await addPrerequisite(courseId, String(created.id), p)
+  return getOutcomes(courseId)
+}
 export const deleteOutcome = notAvailable('kazanım silme')
-export const addPrerequisite = notAvailable('ön koşul ekleme')
+
+// "prerequisiteId öğrenilmeden outcomeId öğrenilmez"
+export async function addPrerequisite(courseId, outcomeId, prerequisiteId) {
+  if (outcomeId === prerequisiteId) throw new Error('Bir konu kendisinin ön koşulu olamaz.')
+  try {
+    await call(COURSE_API.prerequisites(courseId), {
+      method: 'POST',
+      body: { prerequisite_outcome_id: Number(prerequisiteId), dependent_outcome_id: Number(outcomeId) },
+    })
+  } catch (err) {
+    if (err.status === 409) throw new Error('Bu bağlantı zaten var ya da döngü oluşturur.')
+    if (err.status === 403) throw new Error('Bu derse ön koşul eklemek için dersin akademisyeni olmalısın.')
+    if (err.status === 422) throw new Error('Bu bağlantı eklenemedi (döngü oluşturuyor olabilir).')
+    throw err
+  }
+  return getOutcomes(courseId)
+}
 
 // ---------- Soru bankası (akademisyen) ----------
 const toQuestion = (q) => {
@@ -637,8 +754,63 @@ export async function askAssistant(courseId, question, outcomeId, mode = 'topic_
 }
 
 // ---------- Raporlar ve eşikler ----------
-export async function getClassReport() {
-  return { studentCount: 0, strugglingByOutcome: {}, students: [], unavailable: true }
+// SINIF RAPORU: backend cevabı esnek okunur (alan adları kodla doğrulanacak).
+// Ekranın beklediği biçim: { studentCount, classAverage, strugglingByOutcome, students:[{name, first, last, exams}] }
+const pct = (v) => (v === null || v === undefined ? undefined : Math.round(v <= 1 && v > 0 && !Number.isInteger(v) ? v * 100 : v))
+function scoreMap(list) {
+  if (!list) return {}
+  if (!Array.isArray(list)) return Object.fromEntries(Object.entries(list).map(([k, v]) => [String(k), pct(v)]))
+  return Object.fromEntries(
+    list
+      .map((o) => [String(o.learning_outcome_id ?? o.outcome_id ?? o.id), pct(o.mastery_score ?? o.score_percent ?? o.score ?? o.success_rate)])
+      .filter(([, v]) => v !== undefined),
+  )
+}
+export async function getClassReport(courseId) {
+  let r
+  try {
+    r = await call(COURSE_API.report(courseId))
+  } catch (err) {
+    if (err.status === 404 || err.status === 405) {
+      return { studentCount: 0, strugglingByOutcome: {}, students: [], unavailable: true }
+    }
+    if (err.status === 403) throw new Error('Bu dersin raporunu sadece dersin akademisyeni görebilir.')
+    throw err
+  }
+  const threshold = r.mastery_threshold ?? 70
+  const students = (r.students || r.student_results || []).map((st) => {
+    const last = scoreMap(st.outcomes ?? st.outcome_scores ?? st.mastery ?? st.outcome_mastery)
+    const first = st.initial_outcomes || st.first_scores ? scoreMap(st.initial_outcomes ?? st.first_scores) : null
+    return {
+      name:
+        st.name ||
+        st.full_name ||
+        [st.first_name, st.last_name].filter(Boolean).join(' ') ||
+        st.email ||
+        `Öğrenci ${st.student_id ?? st.id}`,
+      email: st.email,
+      first,
+      last,
+      average: pct(st.average_score ?? st.average ?? st.overall_score),
+      exams: (st.exams || st.exam_results || st.attempts || []).map((e) => ({
+        type: e.assessment_type === 'diagnostic' ? 'Başlangıç sınavı' : e.assessment_type ? 'Tekrar sınavı' : e.title || 'Sınav',
+        score: pct(e.score ?? e.score_percent),
+        date: e.completed_at || e.submitted_at || e.date,
+      })),
+    }
+  })
+  const struggling = {}
+  for (const st of students) {
+    for (const [id, v] of Object.entries(st.last)) if (v < threshold) struggling[id] = (struggling[id] || 0) + 1
+  }
+  return {
+    studentCount: r.student_count ?? r.enrolled_count ?? students.length,
+    classAverage: pct(r.class_average ?? r.average_score ?? r.class_average_score),
+    outcomeAverages: scoreMap(r.outcome_averages ?? r.outcomes ?? r.outcome_stats),
+    strugglingByOutcome: struggling,
+    students,
+    threshold,
+  }
 }
 export const updateThresholds = notAvailable('başarı eşiği ayarlama')
 

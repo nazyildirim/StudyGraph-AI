@@ -87,11 +87,6 @@ export default function App() {
     }
   }
 
-  // Canlı modda ilk dersi varsayılan yap
-  useEffect(() => {
-    getCourses().then((cs) => cs[0] && setCourse((c) => (cs.some((x) => x.id === c.id) ? c : cs[0])))
-  }, [])
-
   // Canlı modda token süresi dolarsa (401) girişe dön
   useEffect(() => {
     const onExpired = () => {
@@ -195,7 +190,16 @@ export default function App() {
           setMistakeOwner(u.email || u.id || u.name)
           setUser(u)
           maybeShowTour(u)
-          go(firstPageOf(u))
+          if (u.role !== 'student') return go(firstPageOf(u))
+          // Öğrenci: kayıtlı olduğu bir dersle başlar; hiç kaydı yoksa ders listesine gider
+          getCourses()
+            .then((cs) => {
+              const mine = cs.filter((c) => c.enrolled !== false && c.active)
+              if (!mine.length) return go('courses')
+              setCourse((cur) => mine.find((c) => c.id === cur.id) || mine[0])
+              go('home')
+            })
+            .catch(() => go('home'))
         }}
       />
     )

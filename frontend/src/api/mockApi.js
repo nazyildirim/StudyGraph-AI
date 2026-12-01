@@ -150,7 +150,13 @@ export async function getCourses() {
     outcomeCount: content(c.id).outcomes.length,
     questionCount: content(c.id).questions.length,
     materialCount: content(c.id).materials.length,
+    enrolled: true, // demo öğrencisi bütün derslere kayıtlı
   }))
+}
+
+// Demo: öğrenci zaten bütün derslere kayıtlı
+export async function enrollCourse() {
+  await wait(100)
 }
 
 // Akademisyen yeni ders ekler
@@ -578,6 +584,9 @@ export function resetDemo() {
 
 // Demo modunda hangi özellikler kullanılabilir (ekranlar buna göre form gösterir)
 export const features = {
+  deleteCourse: true,
+  deleteOutcome: true,
+  enroll: false,
   mode: 'demo',
   roleSelect: true, // girişte rol seçimi (canlıda rol sunucudan gelir)
   register: false,

@@ -26,6 +26,7 @@ export const updateProfile = (...a) => impl.updateProfile(...a)
 // Dersler ve kazanımlar
 export const getCourses = (...a) => impl.getCourses(...a)
 export const createCourse = (...a) => impl.createCourse(...a)
+export const enrollCourse = (...a) => impl.enrollCourse(...a)
 export const deleteCourse = (...a) => impl.deleteCourse(...a)
 export const getOutcomes = (...a) => impl.getOutcomes(...a)
 export const addOutcome = (...a) => impl.addOutcome(...a)

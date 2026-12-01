@@ -53,7 +53,9 @@ export default function CourseManager({ courses, onChanged, onOpen }) {
           Dersi ekle
         </button>
         <p className="muted small">
-          Ders, en az bir kazanım ve bir başlangıç sınavı sorusu eklenince öğrencilere açılır.
+          {features.mode === 'demo'
+            ? 'Ders, en az bir kazanım ve bir başlangıç sınavı sorusu eklenince öğrencilere açılır.'
+            : 'Ders eklenince öğrenciler Dersler ekranından kaydolabilir. Sonra kazanımlarını ve sorularını ekle.'}
         </p>
       </form>
       ) : (
@@ -83,7 +85,7 @@ export default function CourseManager({ courses, onChanged, onOpen }) {
                 <button type="button" className="btn small" onClick={() => onOpen(c.id, 'outcomes')}>
                   Düzenle
                 </button>
-                {features.manageCourses && (
+                {features.deleteCourse && (
                   <button type="button" className="btn small ghost danger" onClick={() => remove(c)}>
                     Sil
                   </button>

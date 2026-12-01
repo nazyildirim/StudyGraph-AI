@@ -11,7 +11,8 @@ export default function ClassOverview({ course, go }) {
 
   useEffect(() => {
     // Canlı modda öğrenme haritası öğrenciye özel; akademisyen sadece kazanımları okur
-    const load = features.classReport
+    // Demo: örnek ders haritası. Canlı: akademisyen sadece kazanımları okur (harita öğrenciye özel)
+    const load = features.mode === 'demo'
       ? getLearningMap(course.id)
       : getOutcomes(course.id).then((outcomes) => ({ outcomes, thresholds: { sufficient: 70, developing: 40 } }))
     load
@@ -23,7 +24,9 @@ export default function ClassOverview({ course, go }) {
         setMap({ outcomes: [] })
         setThresholds({ sufficient: 70, developing: 40 })
       })
-    getClassReport(course.id).then(setReport)
+    getClassReport(course.id)
+      .then(setReport)
+      .catch((err) => setReport({ error: err.message, studentCount: 0, strugglingByOutcome: {}, students: [] }))
   }, [course.id])
 
   if (!map || !report || !thresholds) return <p className="muted">Yükleniyor…</p>
@@ -38,6 +41,14 @@ export default function ClassOverview({ course, go }) {
     await updateThresholds(course.id, thresholds)
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+  }
+
+  if (report.error) {
+    return (
+      <div className="card empty">
+        <p className="error">{report.error}</p>
+      </div>
+    )
   }
 
   // Canlı mod: backend'de rapor servisi yok
@@ -87,7 +98,7 @@ export default function ClassOverview({ course, go }) {
 
   return (
     <div>
-      {!course.active && (
+      {!course.active && course.outcomeCount !== null && (
         <div className="card highlight">
           <h3>Bu ders henüz öğrencilere açık değil</h3>
           <p className="muted">
@@ -105,15 +116,33 @@ export default function ClassOverview({ course, go }) {
         </div>
       )}
 
-      {top && (
-        <div className="card highlight">
-          <h3>Sınıf özeti</h3>
+      <div className="card highlight">
+        <h3>Sınıf özeti</h3>
+        <div className="summary-stats">
+          <div className="sstat">
+            <span className="sval">{report.studentCount}</span>
+            <span className="slabel">kayıtlı öğrenci</span>
+          </div>
+          {report.classAverage !== undefined && (
+            <div className="sstat ok">
+              <span className="sval">%{report.classAverage}</span>
+              <span className="slabel">sınıf ortalaması</span>
+            </div>
+          )}
+          <div className="sstat">
+            <span className="sval">{report.students.length}</span>
+            <span className="slabel">sınava giren öğrenci</span>
+          </div>
+        </div>
+        {top ? (
           <p>
             {report.studentCount} öğrenciden <b>{top[1]}</b> tanesi <b>{byId[top[0]].name}</b> konusunda zorlanıyor. Bu konu
             için ek öğretim etkinliği planlanabilir.
           </p>
-        </div>
-      )}
+        ) : (
+          report.students.length === 0 && <p className="muted">Bu derste henüz sınava giren öğrenci yok.</p>
+        )}
+      </div>
 
       <div className="two-col">
         <div className="card">
@@ -135,6 +164,15 @@ export default function ClassOverview({ course, go }) {
           })}
         </div>
 
+        {!features.editThresholds ? (
+          <div className="card">
+            <h3>Başarı eşiği</h3>
+            <p>
+              Bir kazanım <b>%{thresholds.sufficient}</b> ve üzeri puanda tamamlanmış sayılır.
+            </p>
+            <p className="muted small">Bu değer backend ayarıdır; arayüzden değiştirilemez.</p>
+          </div>
+        ) : (
         <div className="card">
           <h3>Başarı eşikleri</h3>
           <label>
@@ -161,6 +199,7 @@ export default function ClassOverview({ course, go }) {
             {saved ? 'Kaydedildi ✓' : 'Eşikleri kaydet'}
           </button>
         </div>
+        )}
       </div>
 
       <div className="card">
@@ -169,7 +208,9 @@ export default function ClassOverview({ course, go }) {
           <p className="muted">Bu ders için henüz öğrenci sonucu yok.</p>
         ) : (
           <>
-            <p className="muted small">Her hücrede: ilk sınav → son durum.</p>
+            <p className="muted small">
+              {report.students.some((st) => st.first) ? 'Her hücrede: ilk sınav → son durum.' : 'Her hücrede: öğrencinin kazanımdaki güncel başarısı.'}
+            </p>
             <table className="table">
               <thead>
                 <tr>
@@ -177,21 +218,35 @@ export default function ClassOverview({ course, go }) {
                   {map.outcomes.map((o) => (
                     <th key={o.id}>{o.name}</th>
                   ))}
+                  {report.students.some((st) => st.exams?.length) && <th>Sınavlar</th>}
                 </tr>
               </thead>
               <tbody>
-                {report.students.map((st) => (
-                  <tr key={st.name}>
-                    <td>{st.name}</td>
+                {report.students.map((st, i) => (
+                  <tr key={st.email || st.name + i}>
+                    <td>
+                      {st.name}
+                      {st.average !== undefined && <div className="muted small">ortalama %{st.average}</div>}
+                    </td>
                     {map.outcomes.map((o) => {
-                      const a = st.first[o.id]
-                      const b = st.last[o.id]
+                      const a = st.first?.[o.id]
+                      const b = st.last?.[o.id]
                       return (
                         <td key={o.id} className={`cell level-${levelOf(b, thresholds)}`}>
-                          {a === undefined ? '-' : `%${a} → %${b}`}
+                          {b === undefined ? '-' : a === undefined ? `%${b}` : `%${a} → %${b}`}
                         </td>
                       )
                     })}
+                    {report.students.some((x) => x.exams?.length) && (
+                      <td className="small">
+                        {(st.exams || []).map((e, j) => (
+                          <div key={j}>
+                            {e.type}
+                            {e.score !== undefined ? `: %${e.score}` : ''}
+                          </div>
+                        ))}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -200,6 +255,7 @@ export default function ClassOverview({ course, go }) {
         )}
       </div>
 
+      {features.mode === 'demo' && (
       <div className="card">
         <h3>Demo verisi</h3>
         <p className="muted small">Sunumdan önce eklenen dersleri, soruları ve tüm sonuçları ilk hâline döndürür.</p>
@@ -216,6 +272,7 @@ export default function ClassOverview({ course, go }) {
           Demo verisini sıfırla
         </button>
       </div>
+      )}
     </div>
   )
 }

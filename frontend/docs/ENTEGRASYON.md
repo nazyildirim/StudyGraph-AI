@@ -109,3 +109,21 @@ Demo modu ayrıca yeniden test edildi; önceki tüm akışlar aynen çalışıyo
 2. **Ders/kazanım yönetimi ve sınıf raporu servisleri:** Arayüz ekranları hazır (demo modunda
    çalışıyor); backend'e eklenirse `liveApi.js` içindeki ilgili fonksiyonlar bağlanır.
 3. **Klasör adı:** Arayüz, main dalındaki yapıyla aynı olacak şekilde küçük harfli `frontend/` klasöründe.
+
+## 6. Ders, derse kayıt, kazanım ve sınıf raporu (1 Aralık)
+
+Arayüz aşağıdaki adreslere bağlandı (`src/api/liveApi.js`, `COURSE_API`). Alan adları backend
+modellerine göre yazıldı; backend kodu repoya gelince bu tabloyla karşılaştırılmalı.
+
+| İşlem | İstek | Gönderilen alanlar |
+|---|---|---|
+| Dersleri listele | `GET /courses` | — (cevapta `id, code, title, description, is_active`) |
+| Ders oluştur | `POST /courses` | `code, title, description` |
+| Kayıtlı derslerim | `GET /courses/mine` | — |
+| Derse kayıt | `POST /courses/{id}/enroll` | — (409 = zaten kayıtlı, sorun sayılmaz) |
+| Kazanım ekle | `POST /courses/{id}/outcomes` | `code` (K1, K2… otomatik), `title`, `description` |
+| Ön koşul ekle | `POST /courses/{id}/prerequisites` | `prerequisite_outcome_id, dependent_outcome_id` |
+| Sınıf raporu | `GET /courses/{id}/report` | — (cevap esnek okunur: `students[].outcomes`, `exams`, `class_average`) |
+
+Kayıtlı olmayan öğrenci girişten sonra Dersler ekranına gelir ve "Derse kaydol" ile kaydolur.
+Bir ders için 404 alınınca o dersin diğer istekleri sunucuya gitmez; kayıt olunca yeniden açılır.
