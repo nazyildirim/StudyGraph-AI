@@ -1,3 +1,4 @@
+
 """StudyGraph AI Backend - FastAPI entry point."""
 
 from fastapi import FastAPI
@@ -9,6 +10,7 @@ from app.api.assistant import (
     router as assistant_router,
 )
 from app.api.auth import router as auth_router
+from app.api.course_management import router as course_management_router
 from app.api.exams import router as exams_router
 from app.api.health import router as health_router
 from app.api.learning import router as learning_router
@@ -31,6 +33,7 @@ app = FastAPI(
 )
 
 app.add_middleware(UploadBodyLimitMiddleware)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_cors_origins_for_app(),
@@ -86,6 +89,11 @@ app.include_router(
 
 app.include_router(
     outcomes_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    course_management_router,
     prefix="/api/v1",
 )
 
