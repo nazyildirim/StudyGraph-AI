@@ -175,24 +175,50 @@ export default function ClassOverview({ course, go }) {
         ) : (
         <div className="card">
           <h3>Başarı eşikleri</h3>
+          <p className="muted small">
+            Bir kazanımdaki puan hangi aralıktaysa konu o renkte görünür. İki eşik aynı ölçekte (0–100); aralarında en az 5 puan
+            kalır, bu yüzden biri diğerini geçemez.
+          </p>
+          {/* Renkli ölçek: Eksik | Geliştirilmeli | Yeterli */}
+          <div className="threshold-scale" aria-hidden="true">
+            <span className="ts-missing" style={{ width: `${thresholds.developing}%` }}>
+              ✗ Eksik
+            </span>
+            <span className="ts-developing" style={{ width: `${thresholds.sufficient - thresholds.developing}%` }}>
+              ! Geliştirilmeli
+            </span>
+            <span className="ts-sufficient" style={{ width: `${100 - thresholds.sufficient}%` }}>
+              ✓ Yeterli
+            </span>
+          </div>
           <label>
             Yeterli sayılma eşiği: %{thresholds.sufficient}
             <input
               type="range"
-              min="50"
+              min="0"
               max="100"
               value={thresholds.sufficient}
-              onChange={(e) => setThresholds({ ...thresholds, sufficient: Number(e.target.value) })}
+              aria-valuetext={`yüzde ${thresholds.sufficient}`}
+              onChange={(e) => {
+                // 50'nin altına inmez; geliştirilmeli eşiği gerekirse aşağı itilir
+                const v = Math.max(50, Number(e.target.value))
+                setThresholds({ sufficient: v, developing: Math.min(thresholds.developing, v - 5) })
+              }}
             />
           </label>
           <label>
             Geliştirilmeli eşiği: %{thresholds.developing}
             <input
               type="range"
-              min="10"
-              max={thresholds.sufficient - 5}
+              min="0"
+              max="100"
               value={thresholds.developing}
-              onChange={(e) => setThresholds({ ...thresholds, developing: Number(e.target.value) })}
+              aria-valuetext={`yüzde ${thresholds.developing}`}
+              onChange={(e) => {
+                // 10 ile (yeterli eşiği − 5) arasında kalır
+                const v = Math.min(thresholds.sufficient - 5, Math.max(10, Number(e.target.value)))
+                setThresholds({ ...thresholds, developing: v })
+              }}
             />
           </label>
           <button type="button" className="btn primary" onClick={saveThresholds}>
