@@ -78,7 +78,49 @@ function friendly(status) {
   )
 }
 
-async function call(path, { method = 'GET', body, form, timeout = 20000, auth = true } = {}) {
+// DERSE KAYITLI OLMAYAN ÖĞRENCİ: backend ders ekranlarında 404 döner.
+// Bir kez 404 alınınca o dersin diğer istekleri sunucuya hiç gitmez (gereksiz ve
+// tekrarlanan 404'ler engellenir). Giriş/çıkışta ve derse kayıtta sıfırlanır.
+const notEnrolledCourses = new Set()
+const enrolledCourses = new Set() // en az bir isteği başarılı olan dersler
+const probing = new Map() // ders → ilk (yoklama) isteğinin sözü
+const COURSE_PATH = /^\/courses\/(\d+)\//
+const COURSE_LEVEL_404 = /^\/courses\/\d+\/(outcomes|mastery|recommendations|materials|exams\/history|exams\/initial)(\?|$)/
+
+export function resetEnrollmentCache(courseId) {
+  if (courseId === undefined) {
+    notEnrolledCourses.clear()
+    enrolledCourses.clear()
+  } else {
+    notEnrolledCourses.delete(String(courseId))
+    enrolledCourses.delete(String(courseId))
+  }
+}
+
+async function call(path, options = {}) {
+  const courseId = currentUser?.role === 'student' ? path.match(COURSE_PATH)?.[1] : undefined
+  if (!courseId) return request(path, options)
+  // Kayıt durumu bilinmiyorsa ve ilk istek sürüyorsa önce onun sonucunu bekle
+  if (!enrolledCourses.has(courseId) && probing.has(courseId)) await probing.get(courseId).catch(() => {})
+  if (notEnrolledCourses.has(courseId)) throw new ApiError(404, NOT_ENROLLED)
+  const p = request(path, options).then(
+    (data) => {
+      enrolledCourses.add(courseId)
+      return data
+    },
+    (err) => {
+      if (err.status === 404 && COURSE_LEVEL_404.test(path)) notEnrolledCourses.add(courseId)
+      throw err
+    },
+  )
+  if (!enrolledCourses.has(courseId) && !probing.has(courseId)) {
+    probing.set(courseId, p)
+    p.catch(() => {}).finally(() => probing.delete(courseId))
+  }
+  return p
+}
+
+async function request(path, { method = 'GET', body, form, timeout = 20000, auth = true } = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
   let res
@@ -128,16 +170,19 @@ export async function login(email, password) {
     if (err.status === 401) throw new Error('E-posta ya da şifre hatalı.')
     throw err
   }
+  resetEnrollmentCache()
   currentUser = toProfile(await call('/users/me'))
   return currentUser
 }
 
-export async function register({ email, password, firstName, lastName }) {
+// Kayıt: öğrenci ya da akademisyen (backend PR #25: role = "student" | "instructor")
+export async function register({ email, password, firstName, lastName, role = 'student' }) {
   if (!email || !password || !firstName || !lastName) throw new Error('Tüm alanları doldur.')
+  if (role !== 'student' && role !== 'instructor') throw new Error('Sadece öğrenci ya da akademisyen olarak kayıt olunabilir.')
   try {
     await call('/auth/register', {
       method: 'POST',
-      body: { email, password, first_name: firstName, last_name: lastName },
+      body: { email, password, first_name: firstName, last_name: lastName, role },
       auth: false,
     })
   } catch (err) {
@@ -159,6 +204,7 @@ const toProfile = (me) => ({
 })
 
 export async function getProfile() {
+  resetEnrollmentCache()
   currentUser = toProfile(await call('/users/me'))
   return currentUser
 }
@@ -180,6 +226,7 @@ export function logout() {
   token = null
   currentUser = null
   attempts.clear()
+  resetEnrollmentCache()
 }
 
 // ---------- Dersler ----------

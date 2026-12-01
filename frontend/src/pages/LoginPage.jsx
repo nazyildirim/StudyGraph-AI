@@ -3,7 +3,7 @@
 // 2) Seçilen girişin formu açılır.
 // Demo modunda: herhangi bir e-posta/şifre kabul edilir, rol seçilen girişten gelir.
 // Canlı modda: rol hesapta kayıtlıdır; hesap seçilen girişe ait değilse giriş yapılmaz
-// ve doğru giriş türü önerilir. Kayıt sadece öğrenci girişinde vardır.
+// ve doğru giriş türü önerilir. Öğrenci ve akademisyen kendisi kayıt olabilir; yönetici olamaz.
 import { useState } from 'react'
 import { features, login, logout, register } from '../api/api.js'
 
@@ -67,7 +67,7 @@ export default function LoginPage({ onLogin, notice }) {
     try {
       const user =
         mode === 'register'
-          ? await register({ email, password, firstName, lastName })
+          ? await register({ email, password, firstName, lastName, role: entry })
           : await login(email, password, entry)
       // Canlı modda rol hesapta kayıtlı: yanlış girişten girilmesine izin verilmez
       if (user.role !== entry) {
@@ -128,7 +128,7 @@ export default function LoginPage({ onLogin, notice }) {
               </button>
               <h2>
                 <span className="entry-icon small">{icons[current.id]}</span>
-                {mode === 'register' ? 'Öğrenci Kaydı' : current.label}
+                {mode === 'register' ? (entry === 'instructor' ? 'Akademisyen Kaydı' : 'Öğrenci Kaydı') : current.label}
               </h2>
             </div>
 
@@ -199,7 +199,7 @@ export default function LoginPage({ onLogin, notice }) {
               {loading ? 'Bekleniyor…' : mode === 'register' ? 'Kayıt ol' : 'Giriş yap'}
             </button>
 
-            {entry === 'student' && features.register && (
+            {entry !== 'admin' && features.register && (
               <p className="hint">
                 {mode === 'login' ? 'Hesabın yok mu? ' : 'Zaten hesabın var mı? '}
                 <button
@@ -210,12 +210,9 @@ export default function LoginPage({ onLogin, notice }) {
                     setError('')
                   }}
                 >
-                  {mode === 'login' ? 'Öğrenci olarak kayıt ol' : 'Giriş yap'}
+                  {mode === 'login' ? (entry === 'instructor' ? 'Akademisyen olarak kayıt ol' : 'Öğrenci olarak kayıt ol') : 'Giriş yap'}
                 </button>
               </p>
-            )}
-            {entry === 'instructor' && features.mode !== 'demo' && (
-              <p className="hint">Akademisyen hesabın yoksa sistem yöneticisine başvur; hesabını o açar.</p>
             )}
             {entry === 'admin' && features.mode !== 'demo' && (
               <p className="hint">Yönetici hesapları sistem kurulurken oluşturulur.</p>
