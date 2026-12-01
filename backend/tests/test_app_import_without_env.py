@@ -22,6 +22,9 @@ def test_app_imports_and_health_works_without_env_or_db(tmp_path: Path) -> None:
         "PATH": os.environ.get("PATH", ""),
         "PYTHONPATH": str(BACKEND_DIR),
     }
+    if os.name == "nt":
+        # Windows needs SystemRoot to initialize socket/asyncio providers.
+        clean_env["SystemRoot"] = os.environ.get("SystemRoot", r"C:\Windows")
     script = (
         "from fastapi.testclient import TestClient\n"
         "import app.core.config as config_module\n"

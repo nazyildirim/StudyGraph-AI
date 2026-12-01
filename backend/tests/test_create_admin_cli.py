@@ -372,6 +372,9 @@ def test_cli_module_imports_cleanly_without_env_or_db(tmp_path: Path) -> None:
         "PATH": os.environ.get("PATH", ""),
         "PYTHONPATH": str(BACKEND_DIR),
     }
+    if os.name == "nt":
+        # Windows needs SystemRoot to initialize socket/asyncio providers.
+        clean_env["SystemRoot"] = os.environ.get("SystemRoot", r"C:\Windows")
     script = (
         "import app.cli.create_admin\n"
         "import app.database as db_module\n"
