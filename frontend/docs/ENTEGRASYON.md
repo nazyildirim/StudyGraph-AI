@@ -112,8 +112,8 @@ Demo modu ayrıca yeniden test edildi; önceki tüm akışlar aynen çalışıyo
 
 ## 6. Ders, derse kayıt, kazanım ve sınıf raporu (1 Aralık)
 
-Arayüz aşağıdaki adreslere bağlandı (`src/api/liveApi.js`, `COURSE_API`). Alan adları backend
-modellerine göre yazıldı; backend kodu repoya gelince bu tabloyla karşılaştırılmalı.
+Arayüz aşağıdaki adreslere bağlandı (`src/api/liveApi.js`, `COURSE_API`). Ranya'nın PR #27 koduyla
+(`course_management.py`, `schemas/course_management.py`) karşılaştırıldı; alanlar birebir uyumlu.
 
 | İşlem | İstek | Gönderilen alanlar |
 |---|---|---|
@@ -121,9 +121,9 @@ modellerine göre yazıldı; backend kodu repoya gelince bu tabloyla karşılaş
 | Ders oluştur | `POST /courses` | `code, title, description` |
 | Kayıtlı derslerim | `GET /courses/mine` | — |
 | Derse kayıt | `POST /courses/{id}/enroll` | — (409 = zaten kayıtlı, sorun sayılmaz) |
-| Kazanım ekle | `POST /courses/{id}/outcomes` | `code` (K1, K2… otomatik), `title`, `description` |
+| Kazanım ekle | `POST /courses/{id}/outcomes` | `code` (K1, K2… otomatik), `title`, `description`, `order_index` (listenin sonu) |
 | Ön koşul ekle | `POST /courses/{id}/prerequisites` | `prerequisite_outcome_id, dependent_outcome_id` |
-| Sınıf raporu | `GET /courses/{id}/report` | — (cevap esnek okunur: `students[].outcomes`, `exams`, `class_average`) |
+| Sınıf raporu | `GET /courses/{id}/class-report` | — (cevapta `class_average_exam_score`, `students[].outcomes`, `exams`, `average_exam_score`) |
 
 Kayıtlı olmayan öğrenci girişten sonra Dersler ekranına gelir ve "Derse kaydol" ile kaydolur.
 Bir ders için 404 alınınca o dersin diğer istekleri sunucuya gitmez; kayıt olunca yeniden açılır.

@@ -236,16 +236,16 @@ export function logout() {
 }
 
 // ---------- Dersler, derse kayıt, kazanım ve ön koşul (1. kişi, 1 Aralık) ----------
-// Backend adresleri ve gönderilen alan adları tek yerde. Backend kodu repoya gelince
-// buradaki alan adları kodla karşılaştırılıp doğrulanacak.
+// Backend adresleri ve gönderilen alan adları tek yerde.
+// Ranya'nın PR #27 kodu (course_management.py) ile karşılaştırıldı, birebir uyumlu.
 const COURSE_API = {
   list: '/courses', // GET: dersler
   create: '/courses', // POST: { code, title, description }
   mine: '/courses/mine', // GET: öğrencinin kayıtlı dersleri
   enroll: (id) => `/courses/${id}/enroll`, // POST
-  outcomes: (id) => `/courses/${id}/outcomes`, // POST: { code, title, description }
+  outcomes: (id) => `/courses/${id}/outcomes`, // POST: { code, title, description, order_index }
   prerequisites: (id) => `/courses/${id}/prerequisites`, // POST: { prerequisite_outcome_id, dependent_outcome_id }
-  report: (id) => `/courses/${id}/report`, // GET: sınıf raporu
+  report: (id) => `/courses/${id}/class-report`, // GET: sınıf raporu (akademisyen/yönetici)
 }
 
 const notAvailable = (what) => async () => {
@@ -258,6 +258,7 @@ const toCourse = (c) => ({
   name: c.title ?? c.name ?? '',
   description: c.description || '',
   active: c.is_active !== false,
+  enrolled: typeof c.is_enrolled === 'boolean' ? c.is_enrolled : undefined,
   outcomeCount: c.outcome_count ?? null,
   questionCount: c.question_count ?? null,
   materialCount: c.material_count ?? null,
@@ -276,6 +277,8 @@ export async function getCourses() {
     throw err
   }
   if (currentUser?.role !== 'student') return list
+  // Backend öğrenciye her dersin kayıt durumunu (is_enrolled) zaten veriyor
+  if (list.every((c) => typeof c.enrolled === 'boolean')) return list
   const mine = await call(COURSE_API.mine).catch(() => [])
   const ids = new Set(mine.map((c) => Number(c.id ?? c.course_id)))
   return list.map((c) => ({ ...c, enrolled: ids.has(c.id) }))
@@ -330,7 +333,8 @@ export async function getOutcomes(courseId) {
 // Kazanım ekler; seçilen ön koşulları da bağlar. Güncel kazanım listesini döner.
 export async function addOutcome(courseId, name, prerequisites = []) {
   if (!name?.trim()) throw new Error('Kazanım adı boş olamaz.')
-  const current = await getOutcomes(courseId)
+  const raw = await call(`/courses/${courseId}/outcomes`)
+  const current = raw.map(toOutcome)
   if (current.some((o) => o.name.toLocaleLowerCase('tr') === name.trim().toLocaleLowerCase('tr'))) {
     throw new Error('Bu kazanım zaten var.')
   }
@@ -342,7 +346,8 @@ export async function addOutcome(courseId, name, prerequisites = []) {
   try {
     created = await call(COURSE_API.outcomes(courseId), {
       method: 'POST',
-      body: { code: `K${n}`, title: name.trim(), description: null },
+      // order_index: yeni kazanım listenin sonuna eklenir (gönderilmezse backend 0 verir, başa düşer)
+      body: { code: `K${n}`, title: name.trim(), description: null, order_index: Math.max(0, ...raw.map((o) => o.order_index || 0)) + 1 },
     })
   } catch (err) {
     if (err.status === 409) throw new Error('Bu kazanım zaten var.')
@@ -364,7 +369,10 @@ export async function addPrerequisite(courseId, outcomeId, prerequisiteId) {
       body: { prerequisite_outcome_id: Number(prerequisiteId), dependent_outcome_id: Number(outcomeId) },
     })
   } catch (err) {
-    if (err.status === 409) throw new Error('Bu bağlantı zaten var ya da döngü oluşturur.')
+    if (err.status === 409) {
+      throw new Error(/cycl|döngü/i.test(String(err.detail)) ? 'Bu bağlantı döngü oluşturur, eklenemez.' : 'Bu bağlantı zaten var.')
+    }
+    if (err.status === 404) throw new Error('Kazanımlar bu derse ait değil ya da bulunamadı.')
     if (err.status === 403) throw new Error('Bu derse ön koşul eklemek için dersin akademisyeni olmalısın.')
     if (err.status === 422) throw new Error('Bu bağlantı eklenemedi (döngü oluşturuyor olabilir).')
     throw err
@@ -756,13 +764,13 @@ export async function askAssistant(courseId, question, outcomeId, mode = 'topic_
 // ---------- Raporlar ve eşikler ----------
 // SINIF RAPORU: backend cevabı esnek okunur (alan adları kodla doğrulanacak).
 // Ekranın beklediği biçim: { studentCount, classAverage, strugglingByOutcome, students:[{name, first, last, exams}] }
-const pct = (v) => (v === null || v === undefined ? undefined : Math.round(v <= 1 && v > 0 && !Number.isInteger(v) ? v * 100 : v))
+const pct = (v) => (v === null || v === undefined ? undefined : Math.round(v)) // backend yüzde (0–100) verir; null = hiç ölçülmedi
 function scoreMap(list) {
   if (!list) return {}
   if (!Array.isArray(list)) return Object.fromEntries(Object.entries(list).map(([k, v]) => [String(k), pct(v)]))
   return Object.fromEntries(
     list
-      .map((o) => [String(o.learning_outcome_id ?? o.outcome_id ?? o.id), pct(o.mastery_score ?? o.score_percent ?? o.score ?? o.success_rate)])
+      .map((o) => [String(o.learning_outcome_id ?? o.outcome_id ?? o.id), pct(o.mastery_score ?? o.average_mastery_score ?? o.score_percent ?? o.score)])
       .filter(([, v]) => v !== undefined),
   )
 }
@@ -791,7 +799,7 @@ export async function getClassReport(courseId) {
       email: st.email,
       first,
       last,
-      average: pct(st.average_score ?? st.average ?? st.overall_score),
+      average: pct(st.average_exam_score ?? st.average_score),
       exams: (st.exams || st.exam_results || st.attempts || []).map((e) => ({
         type: e.assessment_type === 'diagnostic' ? 'Başlangıç sınavı' : e.assessment_type ? 'Tekrar sınavı' : e.title || 'Sınav',
         score: pct(e.score ?? e.score_percent),
@@ -805,7 +813,7 @@ export async function getClassReport(courseId) {
   }
   return {
     studentCount: r.student_count ?? r.enrolled_count ?? students.length,
-    classAverage: pct(r.class_average ?? r.average_score ?? r.class_average_score),
+    classAverage: pct(r.class_average_exam_score ?? r.class_average),
     outcomeAverages: scoreMap(r.outcome_averages ?? r.outcomes ?? r.outcome_stats),
     strugglingByOutcome: struggling,
     students,
