@@ -108,6 +108,7 @@ def get_llm_client(
         base_url=settings.ollama_base_url,
         model_name=settings.ollama_model,
         timeout_seconds=settings.llm_timeout_seconds,
+        keep_alive=settings.ollama_keep_alive,
     )
 
 
