@@ -188,12 +188,19 @@ export async function register({ email, password, firstName, lastName, role = 's
   try {
     await call('/auth/register', {
       method: 'POST',
-      body: { email, password, first_name: firstName, last_name: lastName, role },
+      // Öğrenci kaydında role gönderilmez (varsayılan öğrenci): akademisyen kaydı (PR #25)
+      // olmayan eski backend'de de öğrenci kaydı çalışır.
+      body: { email, password, first_name: firstName, last_name: lastName, ...(role === 'instructor' ? { role } : {}) },
       auth: false,
     })
   } catch (err) {
     if (err.status === 409) throw new Error('Bu e-posta ile kayıtlı bir hesap var.')
-    if (err.status === 422) throw new Error('Bilgileri kontrol et (şifre yeterince uzun olmalı, e-posta geçerli olmalı).')
+    if (err.status === 422 && role === 'instructor' && /role|extra|permitted|forbid/i.test(JSON.stringify(err.detail ?? ''))) {
+      throw new Error(
+        "Bu sunucuda akademisyen kaydı henüz açık değil (backend'e PR #25 eklenmeli). Şimdilik öğrenci olarak kayıt olup yöneticinin rolünü Akademisyen yapmasını isteyebilirsin.",
+      )
+    }
+    if (err.status === 422) throw new Error('Bilgileri kontrol et (şifre en az 8 karakter olmalı, e-posta geçerli olmalı).')
     throw err
   }
   return login(email, password)
