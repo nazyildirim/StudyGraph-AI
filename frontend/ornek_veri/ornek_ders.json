@@ -1,0 +1,864 @@
+{
+ "course": {
+  "code": "BİM201",
+  "title": "Algoritma Analizi",
+  "description": "Döngüler, karmaşıklık ve sıralama algoritmaları."
+ },
+ "outcomes": [
+  {
+   "key": "k1",
+   "title": "Değişkenler ve Koşullar",
+   "prerequisites": []
+  },
+  {
+   "key": "k2",
+   "title": "Diziler",
+   "prerequisites": [
+    "k1"
+   ]
+  },
+  {
+   "key": "k3",
+   "title": "İç İçe Döngüler",
+   "prerequisites": [
+    "k1"
+   ]
+  },
+  {
+   "key": "k4",
+   "title": "Zaman Karmaşıklığı",
+   "prerequisites": [
+    "k3"
+   ]
+  },
+  {
+   "key": "k5",
+   "title": "Bubble Sort",
+   "prerequisites": [
+    "k2",
+    "k3",
+    "k4"
+   ]
+  }
+ ],
+ "questions": [
+  {
+   "outcome": "k1",
+   "text": "x = 5 ise \"if x > 3\" koşulu ne döner?",
+   "options": [
+    "True",
+    "False",
+    "Hata",
+    "5"
+   ],
+   "answer": 0,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "Hangisi bir değişkene değer atar?",
+   "options": [
+    "x == 4",
+    "x = 4",
+    "x != 4",
+    "x <= 4"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "a = 2, b = 7 iken \"a > 1 and b < 5\" sonucu nedir?",
+   "options": [
+    "True",
+    "False",
+    "7",
+    "Hata"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [4, 8, 15] dizisinde A[1] kaçtır?",
+   "options": [
+    "4",
+    "8",
+    "15",
+    "Hata"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "n elemanlı bir dizinin son indisi nedir?",
+   "options": [
+    "n",
+    "n + 1",
+    "n - 1",
+    "0"
+   ],
+   "answer": 2,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [3, 1, 2] için len(A) kaçtır?",
+   "options": [
+    "2",
+    "3",
+    "6",
+    "1"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "for i in range(3): for j in range(2): print() kaç kez yazdırır?",
+   "options": [
+    "3",
+    "5",
+    "6",
+    "2"
+   ],
+   "answer": 2,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "İç içe döngüde iç döngü ne zaman baştan başlar?",
+   "options": [
+    "Hiç başlamaz",
+    "Dış döngünün her adımında",
+    "Program sonunda",
+    "Sadece ilk adımda"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "n x n bir tabloyu gezmek için genelde ne kullanılır?",
+   "options": [
+    "Tek if",
+    "İki iç içe döngü",
+    "Tek değişken",
+    "Sadece while True"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k4",
+   "text": "Tek döngüyle n elemanı gezmek hangi karmaşıklıktadır?",
+   "options": [
+    "O(1)",
+    "O(n)",
+    "O(n²)",
+    "O(log n)"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k4",
+   "text": "n'e kadar giden iki iç içe döngü hangi karmaşıklıktadır?",
+   "options": [
+    "O(n)",
+    "O(2n)",
+    "O(n²)",
+    "O(1)"
+   ],
+   "answer": 2,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k4",
+   "text": "Hangisi n büyüdükçe en yavaş büyür?",
+   "options": [
+    "O(n²)",
+    "O(n)",
+    "O(n log n)",
+    "O(log n)"
+   ],
+   "answer": 3,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort her adımda ne yapar?",
+   "options": [
+    "Ortadan böler",
+    "Komşu elemanları karşılaştırıp yer değiştirir",
+    "Rastgele seçer",
+    "Diziyi siler"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort'un en kötü durum karmaşıklığı nedir?",
+   "options": [
+    "O(n)",
+    "O(log n)",
+    "O(n²)",
+    "O(1)"
+   ],
+   "answer": 2,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k5",
+   "text": "[3, 1, 2] dizisinde Bubble Sort'un ilk turu sonunda dizi ne olur?",
+   "options": [
+    "[1, 2, 3]",
+    "[1, 3, 2]",
+    "[3, 2, 1]",
+    "[2, 1, 3]"
+   ],
+   "answer": 0,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "x = 0 iken \"if x:\" bloğu çalışır mı?",
+   "options": [
+    "Evet",
+    "Hayır",
+    "Hata verir",
+    "Bazen"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k1",
+   "text": "\"==\" operatörü ne yapar?",
+   "options": [
+    "Atama",
+    "Eşitlik karşılaştırması",
+    "Toplama",
+    "Döngü"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k1",
+   "text": "y = 10; y = y + 5 sonrası y kaçtır?",
+   "options": [
+    "10",
+    "5",
+    "15",
+    "105"
+   ],
+   "answer": 2,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k1",
+   "text": "\"not True\" ifadesinin sonucu nedir?",
+   "options": [
+    "True",
+    "False",
+    "None",
+    "0"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "elif ne zaman çalışır?",
+   "options": [
+    "Her zaman",
+    "Önceki if yanlışsa ve kendi koşulu doğruysa",
+    "Hiçbir zaman",
+    "if doğruysa"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "a = 3; b = a; a = 7 sonrası b kaçtır?",
+   "options": [
+    "3",
+    "7",
+    "10",
+    "Hata"
+   ],
+   "answer": 0,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "x = 15 için \"x > 10 or x < 5\" sonucu nedir?",
+   "options": [
+    "True",
+    "False",
+    "15",
+    "Hata"
+   ],
+   "answer": 0,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k1",
+   "text": "x = 5 iken: if x > 3: x = 1 / elif x > 0: x = 2 / else: x = 3. Sonra x kaçtır?",
+   "options": [
+    "1",
+    "2",
+    "3",
+    "5"
+   ],
+   "answer": 0,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k1",
+   "text": "\"not (a > 2 and b < 4)\" ifadesinin eşdeğeri hangisidir?",
+   "options": [
+    "a > 2 and b < 4",
+    "a <= 2 or b >= 4",
+    "a <= 2 and b >= 4",
+    "a < 2 or b > 4"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k1",
+   "text": "a, b = 1, 2; a, b = b, a sonrası a kaçtır?",
+   "options": [
+    "1",
+    "2",
+    "3",
+    "Hata"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [5, 6, 7] için A[-1] kaçtır?",
+   "options": [
+    "5",
+    "6",
+    "7",
+    "Hata"
+   ],
+   "answer": 2,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k2",
+   "text": "Diziye sona eleman eklemek için Python'da ne kullanılır?",
+   "options": [
+    "append",
+    "pop",
+    "len",
+    "sort"
+   ],
+   "answer": 0,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k2",
+   "text": "Bir dizinin elemanlarına erişmek için ne kullanılır?",
+   "options": [
+    "İndis",
+    "Koşul",
+    "Fonksiyon adı",
+    "Yorum satırı"
+   ],
+   "answer": 0,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [1, 2, 3]; A[0] = 9 sonrası A nedir?",
+   "options": [
+    "[1, 2, 3]",
+    "[9, 2, 3]",
+    "[1, 9, 3]",
+    "[9]"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "5 elemanlı dizide geçerli indisler hangileridir?",
+   "options": [
+    "1–5",
+    "0–4",
+    "0–5",
+    "1–4"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [4, 9, 2] için max(A) kaçtır?",
+   "options": [
+    "4",
+    "9",
+    "2",
+    "15"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [1, 2, 3, 4] için A[1:3] nedir?",
+   "options": [
+    "[1, 2]",
+    "[2, 3]",
+    "[2, 3, 4]",
+    "[1, 2, 3]"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [1, 2]; B = A; B.append(3) sonrası A nedir?",
+   "options": [
+    "[1, 2]",
+    "[1, 2, 3]",
+    "[3]",
+    "Hata"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [3, 1, 2]; A.pop(0) sonrası A nedir?",
+   "options": [
+    "[3, 1]",
+    "[1, 2]",
+    "[3, 2]",
+    "[2]"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k2",
+   "text": "A = [5, 6, 7] için A[len(A)] ne olur?",
+   "options": [
+    "7",
+    "5",
+    "IndexError hatası",
+    "0"
+   ],
+   "answer": 2,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k3",
+   "text": "Çarpım tablosu (1–9) yazdırmak için en uygun yapı hangisidir?",
+   "options": [
+    "Tek if",
+    "İç içe iki döngü",
+    "Tek atama",
+    "Hiçbiri"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k3",
+   "text": "i dış, j iç döngü ise hangisi daha sık değişir?",
+   "options": [
+    "i",
+    "j",
+    "İkisi eşit",
+    "Hiçbiri"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k3",
+   "text": "Dış döngü 4, iç döngü 3 kez dönerse iç gövde kaç kez çalışır?",
+   "options": [
+    "7",
+    "12",
+    "4",
+    "3"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k3",
+   "text": "İç döngüdeki \"break\" neyi durdurur?",
+   "options": [
+    "Tüm programı",
+    "Sadece iç döngüyü",
+    "Sadece dış döngüyü",
+    "Hiçbir şeyi"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "for i in range(3): for j in range(3): if i == j: print() kaç kez yazdırır?",
+   "options": [
+    "3",
+    "6",
+    "9",
+    "1"
+   ],
+   "answer": 0,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "n x m bir matrisin tüm elemanlarını toplamak için iç gövde kaç kez çalışır?",
+   "options": [
+    "n + m",
+    "n × m",
+    "n",
+    "m"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "for i in range(1, 4): for j in range(i): ... iç gövde kaç kez çalışır?",
+   "options": [
+    "3",
+    "4",
+    "6",
+    "9"
+   ],
+   "answer": 2,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k3",
+   "text": "for i in range(2): for j in range(i): ... iç gövde kaç kez çalışır?",
+   "options": [
+    "0",
+    "1",
+    "2",
+    "4"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k3",
+   "text": "for i in range(4): for j in range(i, 4): ... iç gövde kaç kez çalışır?",
+   "options": [
+    "4",
+    "8",
+    "10",
+    "16"
+   ],
+   "answer": 2,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k3",
+   "text": "s = 0; for i in range(3): for j in range(2): s += i. Sonunda s kaçtır?",
+   "options": [
+    "3",
+    "6",
+    "5",
+    "12"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k4",
+   "text": "Dizide ilk elemana erişmek hangi karmaşıklıktadır?",
+   "options": [
+    "O(1)",
+    "O(n)",
+    "O(n²)",
+    "O(log n)"
+   ],
+   "answer": 0,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k4",
+   "text": "Büyük-O gösterimi neyi ifade eder?",
+   "options": [
+    "Kod uzunluğunu",
+    "Girdi büyüdükçe çalışma süresinin büyümesini",
+    "Değişken sayısını",
+    "Hata sayısını"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k4",
+   "text": "Tek döngüyle dizideki en büyük elemanı bulmak hangi karmaşıklıktadır?",
+   "options": [
+    "O(1)",
+    "O(n)",
+    "O(n²)",
+    "O(n³)"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k4",
+   "text": "Arka arkaya (iç içe değil) iki O(n) döngü toplamda nedir?",
+   "options": [
+    "O(n²)",
+    "O(n)",
+    "O(1)",
+    "O(log n)"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k4",
+   "text": "Üç iç içe n'lik döngü hangi karmaşıklıktadır?",
+   "options": [
+    "O(3n)",
+    "O(n³)",
+    "O(n²)",
+    "O(n)"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k4",
+   "text": "O(5n + 20) ifadesi sadeleşince nedir?",
+   "options": [
+    "O(5n)",
+    "O(n)",
+    "O(20)",
+    "O(n + 20)"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k4",
+   "text": "Sıralı dizide ikili arama hangi karmaşıklıktadır?",
+   "options": [
+    "O(n)",
+    "O(log n)",
+    "O(n²)",
+    "O(1)"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k4",
+   "text": "i = n; while i > 1: i = i // 2 döngüsü hangi karmaşıklıktadır?",
+   "options": [
+    "O(n)",
+    "O(log n)",
+    "O(n²)",
+    "O(1)"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k4",
+   "text": "for i in range(n): for j in range(i): ... hangi karmaşıklıktadır?",
+   "options": [
+    "O(n)",
+    "O(n log n)",
+    "O(n²)",
+    "O(2n)"
+   ],
+   "answer": 2,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k4",
+   "text": "O(n² + n log n) ifadesinde baskın terim hangisidir?",
+   "options": [
+    "n log n",
+    "n²",
+    "Eşit",
+    "log n"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort'ta her turun sonunda en büyük eleman nereye gider?",
+   "options": [
+    "Başa",
+    "Ortaya",
+    "Sona",
+    "Silinir"
+   ],
+   "answer": 2,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k5",
+   "text": "[2, 1] dizisini sıralamak için kaç yer değiştirme gerekir?",
+   "options": [
+    "0",
+    "1",
+    "2",
+    "3"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort hangi yapıyla yazılır?",
+   "options": [
+    "Tek if",
+    "İç içe döngüler",
+    "Sadece özyineleme",
+    "Sözlük"
+   ],
+   "answer": 1,
+   "difficulty": "easy"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort zaten sıralı bir dizide (iyileştirilmiş hâliyle) kaç tur yapar?",
+   "options": [
+    "0",
+    "1",
+    "n",
+    "n²"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k5",
+   "text": "[4, 3, 2, 1] dizisinin ilk turu sonunda dizi ne olur?",
+   "options": [
+    "[3, 2, 1, 4]",
+    "[1, 2, 3, 4]",
+    "[3, 4, 2, 1]",
+    "[4, 3, 1, 2]"
+   ],
+   "answer": 0,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k5",
+   "text": "n elemanlı dizide Bubble Sort en fazla kaç tur yapar?",
+   "options": [
+    "1",
+    "n - 1",
+    "n²",
+    "log n"
+   ],
+   "answer": 1,
+   "difficulty": "medium"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort kararlı (stable) bir algoritma mıdır?",
+   "options": [
+    "Evet",
+    "Hayır",
+    "Sadece sayılarda",
+    "Bilinmez"
+   ],
+   "answer": 0,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k5",
+   "text": "[3, 1, 2] dizisinde Bubble Sort toplam kaç yer değiştirme yapar?",
+   "options": [
+    "1",
+    "2",
+    "3",
+    "0"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k5",
+   "text": "Bubble Sort'un en iyi durum karmaşıklığı (erken bitiş kontrolüyle) nedir?",
+   "options": [
+    "O(1)",
+    "O(n)",
+    "O(n²)",
+    "O(log n)"
+   ],
+   "answer": 1,
+   "difficulty": "hard"
+  },
+  {
+   "outcome": "k5",
+   "text": "[5, 1, 4, 2] dizisinin ilk turu sonunda dizi ne olur?",
+   "options": [
+    "[1, 4, 2, 5]",
+    "[1, 2, 4, 5]",
+    "[1, 5, 4, 2]",
+    "[5, 4, 2, 1]"
+   ],
+   "answer": 0,
+   "difficulty": "hard"
+  }
+ ],
+ "materials": [
+  {
+   "title": "Hafta 3 Notları – İç İçe Döngüler",
+   "page": 4,
+   "outcome": "k3",
+   "text": "İç içe döngüde dış döngünün her adımında iç döngü baştan sona çalışır. Dış döngü n, iç döngü m kez dönüyorsa iç gövde toplam n × m kez çalışır."
+  },
+  {
+   "title": "Hafta 3 Notları – İç İçe Döngüler",
+   "page": 6,
+   "outcome": "k3",
+   "text": "Örnek: for i in range(3): for j in range(2): print(i, j) çıktısı (0,0) (0,1) (1,0) (1,1) (2,0) (2,1) şeklindedir; toplam 6 satır."
+  },
+  {
+   "title": "Hafta 4 Notları – Zaman Karmaşıklığı",
+   "page": 2,
+   "outcome": "k4",
+   "text": "Tek döngü O(n), iç içe iki döngü O(n²) karmaşıklığa sahiptir. Büyük-O, girdi büyüdükçe çalışma süresinin nasıl büyüdüğünü gösterir."
+  },
+  {
+   "title": "Hafta 5 Notları – Sıralama",
+   "page": 3,
+   "outcome": "k5",
+   "text": "Bubble Sort komşu elemanları karşılaştırır ve yanlış sıradaysa yer değiştirir. Her turun sonunda en büyük eleman sona yerleşir. En kötü durum O(n²)."
+  },
+  {
+   "title": "Hafta 2 Notları – Diziler",
+   "page": 1,
+   "outcome": "k2",
+   "text": "Dizi elemanlarına indisle erişilir; ilk indis 0, son indis n - 1 dir. Python listesinde append sona eleman ekler."
+  },
+  {
+   "title": "Hafta 1 Notları – Değişkenler ve Koşullar",
+   "page": 2,
+   "outcome": "k1",
+   "text": "\"=\" atama, \"==\" karşılaştırma operatörüdür. if-elif-else yapısında ilk doğru koşulun bloğu çalışır."
+  }
+ ]
+}
