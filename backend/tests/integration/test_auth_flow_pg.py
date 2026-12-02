@@ -436,3 +436,100 @@ def test_argon2_needs_rehash_persists_updated_hash_in_postgres(
     assert "t=3," in stored_hash
     assert upgraded_hasher.verify(raw_password, stored_hash) is True
     assert upgraded_hasher.needs_rehash(stored_hash) is False
+
+
+def test_e2e_registration_role_selection_on_postgres(
+    migrated_pg_engine: Engine,
+    pg_session_factory: sessionmaker[Session],
+    clean_users_table: None,
+) -> None:
+    """Verify student/instructor self-registration, default student, and admin rejection on PG."""
+    client = _create_pg_client(pg_session_factory)
+
+    # 1. Default registration without role -> student
+    default_reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "default-student@example.edu",
+            "password": "DefaultStudentPass15!",
+            "first_name": "Default",
+            "last_name": "Student",
+        },
+    )
+    assert default_reg.status_code == 201
+    assert default_reg.json()["role"] == "student"
+
+    # 2. Explicit instructor registration -> instructor persisted in PG
+    instructor_reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "Instructor.PG@Example.Edu",
+            "password": "InstructorPgPass15!",
+            "first_name": "Grace",
+            "last_name": "Hopper",
+            "role": "instructor",
+        },
+    )
+    assert instructor_reg.status_code == 201
+    assert instructor_reg.json()["role"] == "instructor"
+
+    # 3. Admin and invalid/empty/null roles rejected with 422
+    for bad_role in ("admin", "superuser", "", None):
+        resp = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "blocked-pg@example.edu",
+                "password": "BlockedPgPassword15!",
+                "first_name": "Blocked",
+                "last_name": "User",
+                "role": bad_role,
+            },
+        )
+        assert resp.status_code == 422
+
+    # 4. Duplicate email with different role rejected with 409
+    dup_cross_role = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "instructor.pg@example.edu",
+            "password": "DifferentValidPass15!",
+            "first_name": "Grace",
+            "last_name": "Hopper",
+            "role": "student",
+        },
+    )
+    assert dup_cross_role.status_code == 409
+
+    # 5. Instructor logs in, sees role='instructor' on /users/me, gets 403 on /admin/users
+    instructor_login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "instructor.pg@example.edu",
+            "password": "InstructorPgPass15!",
+        },
+    )
+    assert instructor_login.status_code == 200
+    instructor_token = instructor_login.json()["access_token"]
+
+    me_resp = client.get(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {instructor_token}"},
+    )
+    assert me_resp.status_code == 200
+    assert me_resp.json()["role"] == "instructor"
+
+    admin_attempt = client.get(
+        "/api/v1/admin/users",
+        headers={"Authorization": f"Bearer {instructor_token}"},
+    )
+    assert admin_attempt.status_code == 403
+
+    # 6. Verify authoritative rows directly in PostgreSQL
+    with migrated_pg_engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT email, role, is_active FROM users ORDER BY email ASC")
+        ).fetchall()
+    assert rows == [
+        ("default-student@example.edu", "student", True),
+        ("instructor.pg@example.edu", "instructor", True),
+    ]

@@ -60,8 +60,8 @@ flowchart LR
 2. `PasswordPolicy.validate()` parolayı trim etmeden doğrular.
 3. `UserRepository.get_by_email()` ile ön kontrol yapılır; asıl benzersizlik garantisi PostgreSQL `uq_users_email` kısıtıdır.
 4. Parola `Argon2PasswordHasher.hash()` ile hashlenir.
-5. Kullanıcı **her zaman `Role.STUDENT`** ve `is_active=True` olarak kaydedilir. `RegisterRequest` üzerinde `role` alanı yoktur (`extra="forbid"` → `422`).
-6. Eş zamanlı kayıt yarışında oluşan `uq_users_email` `IntegrityError` hatası repository katmanında rollback sonrası `EmailAlreadyRegisteredError`'a çevrilir ve HTTP `409 Conflict` döner.
+5. Kullanıcı, `RegisterRequest.role` alanı üzerinden `student` veya `instructor` rolünü seçebilir. `role` alanı gönderilmediğinde geriye dönük uyumluluk için varsayılan olarak **`Role.STUDENT`** atanır; `is_active=True` olarak kaydedilir. `admin`, geçersiz, boş veya `null` rol değerleri şema katmanında (`PublicRegistrationRole = Literal["student", "instructor"]`) `422 Unprocessable Content` ile reddedilir; ek olarak `AuthService.register()` servis katmanında `PUBLIC_REGISTRATION_ROLES` kontrolü ile ikinci bir savunma katmanı uygular. `RegisterRequest` üzerinde tanımlı olmayan ek alanlar (`is_active`, `id` vb.) `extra="forbid"` nedeniyle `422` ile reddedilir.
+6. Eş zamanlı kayıt yarışında oluşan `uq_users_email` `IntegrityError` hatası repository katmanında rollback sonrası `EmailAlreadyRegisteredError`'a çevrilir ve HTTP `409 Conflict` döner. Aynı e-posta adresi farklı bir rol ile tekrar kaydedilemez.
 
 ### 4.2. Giriş Akışı (`AuthService.login`)
 1. E-posta `normalize_email()` ile normalize edilir (geçersiz format → `422`).
@@ -198,21 +198,90 @@ printf '%s\n' "$ADMIN_PASSWORD" | ../.venv/bin/python -m app.cli.create_admin \
 | `PATCH` | `/api/v1/admin/users/{user_id}/role` | `admin` | `200`, `401`, `403`, `404`, `409`, `422` |
 | `PATCH` | `/api/v1/admin/users/{user_id}/status` | `admin` | `200`, `401`, `403`, `404`, `409`, `422` |
 
-**Örnek Kayıt (`POST /api/v1/auth/register`):**
+**Örnek Öğrenci Kaydı (`POST /api/v1/auth/register` — `role` açıkça veya varsayılan olarak `student`):**
 ```json
-// İstek
-{"email": "student@example.edu", "password": "<min-15-char-secret>", "first_name": "Ada", "last_name": "Lovelace"}
+// İstek (role alanı opsiyoneldir; gönderilmezse varsayılan "student" olur)
+{
+  "email": "student@example.edu",
+  "password": "<min-15-char-secret>",
+  "first_name": "Ada",
+  "last_name": "Lovelace",
+  "role": "student"
+}
 // Yanıt (201 Created)
-{"id": 1, "email": "student@example.edu", "first_name": "Ada", "last_name": "Lovelace", "role": "student", "is_active": true, "created_at": "2026-11-27T00:00:00Z", "updated_at": "2026-11-27T00:00:00Z"}
+{
+  "id": 1,
+  "email": "student@example.edu",
+  "first_name": "Ada",
+  "last_name": "Lovelace",
+  "role": "student",
+  "is_active": true,
+  "created_at": "2026-11-30T00:00:00Z",
+  "updated_at": "2026-11-30T00:00:00Z"
+}
 ```
 
-**Örnek Giriş (`POST /api/v1/auth/login`):**
+**Örnek Akademisyen Kaydı (`POST /api/v1/auth/register`):**
 ```json
 // İstek
-{"email": "student@example.edu", "password": "<min-15-char-secret>"}
-// Yanıt (200 OK)
-{"access_token": "<jwt-access-token>", "token_type": "bearer", "expires_in": 1800}
+{
+  "email": "instructor@example.edu",
+  "password": "<min-15-char-secret>",
+  "first_name": "Alan",
+  "last_name": "Turing",
+  "role": "instructor"
+}
+// Yanıt (201 Created)
+{
+  "id": 2,
+  "email": "instructor@example.edu",
+  "first_name": "Alan",
+  "last_name": "Turing",
+  "role": "instructor",
+  "is_active": true,
+  "created_at": "2026-11-30T00:00:00Z",
+  "updated_at": "2026-11-30T00:00:00Z"
+}
 ```
+
+**Örnek Hatalı Kayıt Yanıtları:**
+```json
+// Geçersiz / admin / boş / null rol (422 Unprocessable Content)
+{
+  "detail": [
+    {
+      "type": "literal_error",
+      "loc": ["body", "role"],
+      "msg": "Input should be 'student' or 'instructor'"
+    }
+  ]
+}
+```
+```json
+// Aynı e-posta ile tekrar kayıt (farklı rol seçilse bile — 409 Conflict)
+{
+  "detail": "An account with this email already exists."
+}
+```
+
+**Örnek Giriş (`POST /api/v1/auth/login`) ve Frontend Rol Doğrulaması:**
+```json
+// İstek (yalnızca email ve password kabul edilir; role alanı gönderilmez)
+{
+  "email": "instructor@example.edu",
+  "password": "<min-15-char-secret>"
+}
+// Yanıt (200 OK)
+{
+  "access_token": "<jwt-access-token>",
+  "token_type": "bearer",
+  "expires_in": 1800
+}
+```
+
+- **Giriş Ekranında Rol Doğrulaması ve Yönlendirme:** `POST /api/v1/auth/login` sözleşmesi değiştirilmemiştir ve JWT içinde güvenlik gereği `role` claim'i tutulmaz. Frontend, login başarılı olduktan sonra dönen `access_token` ile `GET /api/v1/users/me` (`Authorization: Bearer <access_token>`) isteği atarak kullanıcının veritabanındaki gerçek `role` bilgisini (`"student"` | `"instructor"` | `"admin"`) alır.
+- Giriş ekranında rol seçimi varsa, frontend `me.role` ile kullanıcının ekranda seçtiği rolü karşılaştırabilir (uyuşmazsa kullanıcıya bilgi verip oturumu temizleyebilir veya doğrudan gerçek `me.role` değerine göre ilgili panele yönlendirebilir).
+- **Geriye Dönük Uyumluluk:** `role` alanını göndermeyen mevcut frontend kayıt istekleri kırılmadan `student` rolüyle çalışmaya devam eder. `POST /api/v1/auth/login` ve `GET /api/v1/users/me` sözleşmeleri tamamen korunmuştur.
 
 ---
 

@@ -20,7 +20,11 @@ from app.repositories.user_repository import (
     EmailAlreadyRegisteredError,
     SqlAlchemyUserRepository,
 )
-from app.services.auth_service import AuthService, InvalidCredentialsError
+from app.services.auth_service import (
+    AuthService,
+    DisallowedRegistrationRoleError,
+    InvalidCredentialsError,
+)
 from tests.fakes import FakeClock, FakePasswordHasher, FakeUserRepository
 
 TEST_JWT_SECRET = "T" * 48
@@ -131,6 +135,51 @@ def test_register_creates_active_student_with_normalized_email() -> None:
     assert user.hashed_password == "fakehash$  valid-password-15  "
     assert hasher.hash_calls == 1
     assert repo.get_by_email("student@example.edu") is user
+
+
+def test_register_allows_explicit_student_and_instructor_roles() -> None:
+    service, repo, _hasher, _clock, _tokens = _make_auth_service()
+
+    student = service.register(
+        email="explicit-student@example.edu",
+        password="valid-password-15-chars",
+        first_name="Ada",
+        last_name="Lovelace",
+        role=Role.STUDENT,
+    )
+    instructor = service.register(
+        email="instructor@example.edu",
+        password="valid-password-15-chars",
+        first_name="Alan",
+        last_name="Turing",
+        role=Role.INSTRUCTOR,
+    )
+
+    assert student.role == Role.STUDENT.value
+    assert instructor.role == Role.INSTRUCTOR.value
+    assert repo.get_by_email("instructor@example.edu") is instructor
+
+
+@pytest.mark.parametrize(
+    "bad_role",
+    [Role.ADMIN, "admin", "student", "instructor", "invalid", "", None],
+)
+def test_register_rejects_disallowed_or_invalid_roles_before_hashing(
+    bad_role: object,
+) -> None:
+    service, repo, hasher, _clock, _tokens = _make_auth_service()
+
+    with pytest.raises(DisallowedRegistrationRoleError):
+        service.register(
+            email="blocked@example.edu",
+            password="valid-password-15-chars",
+            first_name="Blocked",
+            last_name="User",
+            role=bad_role,  # type: ignore[arg-type]
+        )
+
+    assert hasher.hash_calls == 0
+    assert repo.get_by_email("blocked@example.edu") is None
 
 
 def test_register_handles_concurrent_duplicate_from_repository() -> None:

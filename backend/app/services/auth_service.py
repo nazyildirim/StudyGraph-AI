@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.authorization.roles import Role
+from app.authorization.roles import PUBLIC_REGISTRATION_ROLES, Role
 from app.core.security.email import normalize_email
 from app.core.security.passwords import (
     MAX_PASSWORD_LENGTH,
@@ -34,6 +34,10 @@ class InvalidCredentialsError(Exception):
     """Raised on any failed login (unknown email, wrong password, or inactive user)."""
 
 
+class DisallowedRegistrationRoleError(ValueError):
+    """Raised when public registration requests a disallowed or invalid role."""
+
+
 @dataclass(frozen=True, slots=True)
 class AuthTokenResult:
     """Result returned upon successful authentication."""
@@ -52,7 +56,7 @@ def _is_login_password_within_safe_bounds(password: str) -> bool:
 
 
 class AuthService:
-    """Handles student registration and access-token login."""
+    """Handles public registration (student/instructor) and access-token login."""
 
     def __init__(
         self,
@@ -76,8 +80,14 @@ class AuthService:
         password: str,
         first_name: str,
         last_name: str,
+        role: Role = Role.STUDENT,
     ) -> User:
-        """Register a new active student account."""
+        """Register a new active student or instructor account."""
+        if not isinstance(role, Role) or role not in PUBLIC_REGISTRATION_ROLES:
+            raise DisallowedRegistrationRoleError(
+                "Public registration only supports 'student' or 'instructor' roles."
+            )
+
         normalized_email = normalize_email(email)
         self._password_policy.validate(password, email=normalized_email)
 
@@ -93,7 +103,7 @@ class AuthService:
             hashed_password=hashed_password,
             first_name=first_name,
             last_name=last_name,
-            role=Role.STUDENT,
+            role=role,
             is_active=True,
         )
 
