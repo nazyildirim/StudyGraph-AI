@@ -51,6 +51,8 @@ NO_SOURCES_ANSWER_TR = (
     "sorabilirsiniz."
 )
 
+CODE_EXAMPLE_MIN_OUTPUT_TOKENS = 768
+
 
 class RagAssistantService:
     """Orchestrates authorized retrieval, LLM generation, citation validation, and logging."""
@@ -208,7 +210,7 @@ class RagAssistantService:
                 response_schema=built.response_schema,
                 sources=built.sources,
                 mode=mode,
-                max_output_tokens=self._max_output_tokens,
+                max_output_tokens=_max_output_tokens_for(mode, self._max_output_tokens),
                 temperature=self._temperature,
                 context_window=self._context_window,
             )
@@ -273,6 +275,20 @@ class RagAssistantService:
 
         assert last_error is not None
         raise last_error
+
+
+def _max_output_tokens_for(mode: AnswerMode, configured: int) -> int:
+    """Output-token cap per mode.
+
+    Code answers are JSON-escaped (newlines, quotes, indentation), so they need
+    more tokens than prose. If the cap is hit Ollama truncates the JSON, which
+    fails validation and triggers a second full LLM call (doubling latency), so
+    code mode gets a safety floor. The prompt's own length limits keep typical
+    answers far below this cap; the cap only prevents truncation.
+    """
+    if mode is AnswerMode.PYTHON_EXAMPLE:
+        return max(configured, CODE_EXAMPLE_MIN_OUTPUT_TOKENS)
+    return configured
 
 
 def _clamp_score_for_db(score: float) -> float | None:

@@ -38,7 +38,10 @@ from app.rag.generation import (
     parse_structured_llm_json,
 )
 from app.repositories.errors import InvalidCitationError
-from app.services.rag_assistant_service import RagAssistantService
+from app.services.rag_assistant_service import (
+    CODE_EXAMPLE_MIN_OUTPUT_TOKENS,
+    RagAssistantService,
+)
 
 
 # --------------------------------------------------------------- Settings K48
@@ -404,3 +407,134 @@ def test_assistant_aborts_persistence_on_midflight_access_revocation_or_deleted_
     with pytest.raises(InvalidCitationError):
         svc2.ask(user=_student(), course_id=10, question="Pointer?")
     assert repo2.saved == []
+
+
+# -------------------------------------------- Presentation Fixes Regressions
+def test_prompt_builder_kv_cache_stability_and_code_example_instructions() -> None:
+    chunks = [
+        RetrievedChunk(
+            1, 10, "Algoritma Notu", "Big-O notasyonu ust siniri ifade eder.", 1, 1, 0.92, course_id=1
+        )
+    ]
+    builder = PromptBuilder()
+    prompts = {
+        mode: builder.build(question="Big-O için örnek ver", chunks=chunks, mode=mode)
+        for mode in (AnswerMode.EXPLAIN, AnswerMode.PYTHON_EXAMPLE, AnswerMode.EXERCISE)
+    }
+
+    # System prompt must stay identical across modes and retries for Ollama KV-cache reuse.
+    assert prompts[AnswerMode.EXPLAIN].system_prompt == prompts[AnswerMode.PYTHON_EXAMPLE].system_prompt
+    assert prompts[AnswerMode.EXPLAIN].system_prompt == prompts[AnswerMode.EXERCISE].system_prompt
+    retried = builder.build(
+        question="Big-O için örnek ver",
+        chunks=chunks,
+        mode=AnswerMode.PYTHON_EXAMPLE,
+        retry_hint="Return valid JSON.",
+    )
+    assert retried.system_prompt == prompts[AnswerMode.PYTHON_EXAMPLE].system_prompt
+    assert "CORRECTION REQUIRED: Return valid JSON." in retried.user_prompt
+
+    # Mode task block must appear AFTER <course_materials> so small models follow the mode.
+    code_user = prompts[AnswerMode.PYTHON_EXAMPLE].user_prompt
+    assert code_user.index("</course_materials>") < code_user.index("<task>")
+    assert "TASK = CODE EXAMPLE" in code_user
+    assert "```python" in code_user
+    assert "Açıklama:" in code_user
+    assert "materyalden birebir alınmamıştır" in code_user
+
+    # Explain and exercise modes carry distinct concise task instructions.
+    assert "TASK = EXPLAIN" in prompts[AnswerMode.EXPLAIN].user_prompt
+    assert "TASK = EXERCISE" in prompts[AnswerMode.EXERCISE].user_prompt
+
+
+def test_ollama_client_keep_alive_and_unbalanced_code_fence_repair() -> None:
+    captured: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json
+
+        captured.append(json.loads(request.content.decode("utf-8")))
+        return httpx.Response(
+            200,
+            json={
+                "message": {
+                    "content": (
+                        '{"sufficient_context": true, '
+                        '"answer": "Ornek kod [S1]:\\n```python\\nprint(1)", '
+                        '"citations": ["S1"]}'
+                    )
+                }
+            },
+        )
+
+    client = OllamaLLMClient(
+        base_url="http://127.0.0.1:11434",
+        model_name="qwen3:4b",
+        keep_alive="30m",
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    req = LLMRequest(system_prompt="SYS", user_prompt="USR", response_schema={"type": "object"})
+    resp = client.generate(req)
+
+    assert captured[0]["think"] is False
+    assert captured[0]["keep_alive"] == "30m"
+    assert resp.answer.count("```") == 2
+    assert resp.answer.endswith("\n```")
+
+    # Balanced fences must not be altered.
+    balanced = parse_structured_llm_json(
+        '{"sufficient_context": true, "answer": "```python\\nx = 1\\n```\\nAciklama [S1].", "citations": ["S1"]}',
+        model_name="qwen3:4b",
+    )
+    assert balanced.answer.endswith("Aciklama [S1].")
+    assert balanced.answer.count("```") == 2
+
+
+def test_settings_ollama_keep_alive_default_and_validation() -> None:
+    s = Settings(_env_file=None)
+    assert s.ollama_keep_alive == "30m"
+    assert Settings(_env_file=None, ollama_keep_alive="-1").ollama_keep_alive == "-1"
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, ollama_keep_alive="forever")
+
+
+def test_assistant_code_example_mode_token_floor_and_grounded_code_response() -> None:
+    recorded_requests: list[LLMRequest] = []
+
+    class _RecordingLLM:
+        model_name = "qwen3:4b"
+
+        def generate(self, request: LLMRequest) -> LLMResponse:
+            recorded_requests.append(request)
+            if request.mode is AnswerMode.PYTHON_EXAMPLE:
+                return LLMResponse(
+                    True,
+                    "Aşağıdaki kod ders materyalinden türetilmiş örnektir.\n\n```python\ndef f(x):\n    return x\n```\nAçıklama: [S1] kavramını gösterir.",
+                    ("S1",),
+                    "qwen3:4b",
+                )
+            return LLMResponse(True, "Açıklama [S1].", ("S1",), "qwen3:4b")
+
+    policy = _FakePolicy()
+    repo = _FakeQueryRepo()
+    svc = RagAssistantService(
+        access_policy=policy,  # type: ignore[arg-type]
+        retrieval_service=_FakeRetrieval(policy, _ok_retrieval()),  # type: ignore[arg-type]
+        prompt_builder=PromptBuilder(),
+        llm_client=_RecordingLLM(),  # type: ignore[arg-type]
+        citation_validator=CitationValidator(),
+        query_repository=repo,  # type: ignore[arg-type]
+        max_output_tokens=512,
+    )
+
+    explain_ans = svc.ask(user=_student(), course_id=10, question="Pointer nedir?", mode=AnswerMode.EXPLAIN)
+    code_ans = svc.ask(user=_student(), course_id=10, question="Pointer örneği ver", mode=AnswerMode.PYTHON_EXAMPLE)
+    ex_ans = svc.ask(user=_student(), course_id=10, question="Alıştırma ver", mode=AnswerMode.EXERCISE)
+
+    assert recorded_requests[0].max_output_tokens == 512
+    assert recorded_requests[1].max_output_tokens == CODE_EXAMPLE_MIN_OUTPUT_TOKENS
+    assert recorded_requests[2].max_output_tokens == 512
+    assert explain_ans.grounded is True and explain_ans.mode is AnswerMode.EXPLAIN
+    assert code_ans.grounded is True and code_ans.mode is AnswerMode.PYTHON_EXAMPLE
+    assert "```python" in code_ans.answer and code_ans.sources[0].source_id == "S1"
+    assert ex_ans.grounded is True and ex_ans.mode is AnswerMode.EXERCISE
